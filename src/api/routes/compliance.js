@@ -25,7 +25,7 @@ router.get('/privacy-notice', (_req, res) => {
     ],
     thirdParties: [
       { name: 'Stripe Inc.',    purpose: 'Payment processing', dataShared: 'Email, name', policyUrl: 'https://stripe.com/privacy' },
-      { name: 'NexGen Ultra',   purpose: 'AI generation engine', dataShared: 'Prompt text (session only, not retained)', policyUrl: 'https://corverxis.com/privacy' },
+      { name: 'NexGen (Corverxis Technologies)', purpose: 'AI generation engine', dataShared: 'Prompt text, sent for each generation. Not used for training.', policyUrl: 'https://corverxis.com/privacy' },
       { name: 'Render.com',     purpose: 'Cloud hosting', dataShared: 'Application logs', policyUrl: 'https://render.com/privacy' },
     ],
   });
@@ -46,7 +46,7 @@ router.post('/data-export', requireAuth, async (req, res, next) => {
     await auditLog(prisma, { userId, action: 'DATA_EXPORT_REQUESTED', resource: 'data_export', resourceId: exportRequest.id, ipAddress: req.ip });
 
     // In production: queue async export job. Here: return available data synchronously.
-    const [user, generations] = await Promise.all([
+    const [user, generations, history] = await Promise.all([
       prisma.user.findUnique({ where: { id: userId }, select: {
         id: true, email: true, fullName: true, plan: true,
         createdAt: true, trialStartedAt: true, trialEndsAt: true,
@@ -57,6 +57,10 @@ router.post('/data-export', requireAuth, async (req, res, next) => {
         id: true, tool: true, subTool: true, model: true,
         inputTokens: true, outputTokens: true, createdAt: true, status: true,
       }, orderBy: { createdAt: 'desc' }, take: 1000 }),
+      prisma.historyItem.findMany({ where: { userId }, select: {
+        id: true, tool: true, subTool: true, label: true, title: true,
+        inputs: true, output: true, model: true, createdAt: true,
+      }, orderBy: { createdAt: 'desc' } }),
     ]);
 
     const exportData = {
@@ -64,7 +68,8 @@ router.post('/data-export', requireAuth, async (req, res, next) => {
       dataController: 'Corverxis Technologies Ltd',
       subject: user,
       generationHistory: generations,
-      note: 'Prompt and output content is not stored per our privacy policy.',
+      promptHistory: history,
+      note: 'promptHistory holds the prompts and answers saved in your History (Clinical tool prompts are never saved). You can delete them at any time from History.',
     };
 
     await prisma.dataExport.update({ where: { id: exportRequest.id }, data: { status: 'READY', completedAt: new Date() } });
@@ -81,6 +86,9 @@ router.post('/delete-account', requireAuth, async (req, res, next) => {
   try {
     const prisma = req.prisma;
     const userId = req.user.id;
+
+    // Prompt history is the user's own content: delete it now rather than after the 30-day window.
+    await prisma.historyItem.deleteMany({ where: { userId } });
 
     // Mark for deletion (hard delete runs on scheduled job after 30 days per policy)
     await prisma.user.update({

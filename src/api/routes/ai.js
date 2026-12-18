@@ -83,7 +83,52 @@ const validateAiRequest = [
   body('subTool').isString().trim().isLength({ max: 50 }),
   body('prompt').isString().trim().isLength({ min: 1, max: 20000 }),
   body('system').isString().trim().isLength({ min: 1, max: 8000 }),
+  body('label').optional().isString().trim().isLength({ max: 120 }),
+  body('inputs').optional().isObject(),
 ];
+
+// ── Prompt history ───────────────────────────────────────────────
+// Clinical prompts carry patient details, so they are never saved. Everything else is kept until the user deletes it.
+const NO_HISTORY_TOOLS = ['clinical'];
+const MAX_INPUTS_BYTES = 60000;
+
+// Only plain string fields, so nothing unexpected is stored.
+function cleanInputs(inputs) {
+  if (!inputs || typeof inputs !== 'object' || Array.isArray(inputs)) return null;
+  const out = {};
+  for (const [k, v] of Object.entries(inputs).slice(0, 30)) {
+    if (/^[\w-]{1,40}$/.test(k) && typeof v === 'string') out[k] = v;
+  }
+  if (!Object.keys(out).length || Buffer.byteLength(JSON.stringify(out), 'utf8') > MAX_INPUTS_BYTES) return null;
+  return out;
+}
+
+// A short line to recognise the item by: the first filled-in field, else the start of the prompt.
+function historyTitle(inputs, prompt) {
+  const first = inputs ? Object.values(inputs).find(v => v && v.trim()) : null;
+  return String(first || prompt || 'Untitled').replace(/\s+/g, ' ').trim().slice(0, 120) || 'Untitled';
+}
+
+async function saveHistory(prisma, { userId, tool, subTool, label, inputs, prompt, output, model }) {
+  if (NO_HISTORY_TOOLS.includes(tool)) return null;
+  const clean = cleanInputs(inputs);
+  try {
+    const row = await prisma.historyItem.create({
+      data: {
+        userId, tool, subTool, model,
+        label:  label ? String(label).slice(0, 120) : null,
+        title:  historyTitle(clean, prompt),
+        inputs: clean || undefined,
+        output,
+      },
+      select: { id: true },
+    });
+    return row.id;
+  } catch (err) {
+    console.warn('[history] save failed:', err.message);   // never fail a generation because history could not be saved
+    return null;
+  }
+}
 
 // ── POST /api/ai/generate ─────────────────────────────────────────
 router.post('/generate', requireAuth, validateAiRequest, async (req, res, next) => {
@@ -91,7 +136,7 @@ router.post('/generate', requireAuth, validateAiRequest, async (req, res, next) 
     const errors = validationResult(req);
     if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
 
-    const { tool, subTool, prompt, system, stream = false } = req.body;
+    const { tool, subTool, prompt, system, label, inputs } = req.body;
     const prisma = req.prisma;
     // Read the plan from the database, not the login token: most sign-in paths issue tokens without a plan,
     // and a token would also keep an old plan after an upgrade.
@@ -171,7 +216,9 @@ router.post('/generate', requireAuth, validateAiRequest, async (req, res, next) 
       }),
     ]);
 
-    res.json({ text, usage: { inputTokens, outputTokens, model } });
+    const historyId = await saveHistory(prisma, { userId: user.id, tool, subTool, label, inputs, prompt, output: text, model });
+
+    res.json({ text, historyId, usage: { inputTokens, outputTokens, model } });
 
   } catch (err) {
     if (err instanceof nexgen.NexGenError) {
@@ -184,6 +231,53 @@ router.post('/generate', requireAuth, validateAiRequest, async (req, res, next) 
     }
     next(err);
   }
+});
+
+// ── GET /api/ai/history ── newest first, 30 at a time; pass ?before=<createdAt ISO> for the next page
+router.get('/history', requireAuth, async (req, res, next) => {
+  try {
+    const limit  = Math.min(Math.max(parseInt(req.query.limit, 10) || 30, 1), 100);
+    const before = req.query.before ? new Date(String(req.query.before)) : null;
+    const where  = { userId: req.user.id, ...(before && !isNaN(before) ? { createdAt: { lt: before } } : {}) };
+    const items  = await req.prisma.historyItem.findMany({
+      where, orderBy: { createdAt: 'desc' }, take: limit + 1,
+      select: { id: true, tool: true, subTool: true, label: true, title: true, createdAt: true },
+    });
+    const more = items.length > limit;
+    if (more) items.pop();
+    res.json({ items, nextBefore: more ? items[items.length - 1].createdAt : null });
+  } catch (err) { next(err); }
+});
+
+// ── GET /api/ai/history/:id ── one item with its inputs and answer
+router.get('/history/:id', requireAuth, async (req, res, next) => {
+  try {
+    const item = await req.prisma.historyItem.findFirst({
+      where: { id: String(req.params.id), userId: req.user.id },
+      select: { id: true, tool: true, subTool: true, label: true, title: true, inputs: true, output: true, model: true, createdAt: true },
+    });
+    if (!item) return res.status(404).json({ error: 'History item not found.' });
+    res.json(item);
+  } catch (err) { next(err); }
+});
+
+// ── DELETE /api/ai/history/:id ── delete one item
+router.delete('/history/:id', requireAuth, async (req, res, next) => {
+  try {
+    const { count } = await req.prisma.historyItem.deleteMany({ where: { id: String(req.params.id), userId: req.user.id } });
+    if (!count) return res.status(404).json({ error: 'History item not found.' });
+    await auditLog(req.prisma, { userId: req.user.id, action: 'HISTORY_ITEM_DELETED', resource: 'history', resourceId: String(req.params.id) });
+    res.json({ deleted: 1 });
+  } catch (err) { next(err); }
+});
+
+// ── DELETE /api/ai/history ── delete all of the user's history
+router.delete('/history', requireAuth, async (req, res, next) => {
+  try {
+    const { count } = await req.prisma.historyItem.deleteMany({ where: { userId: req.user.id } });
+    await auditLog(req.prisma, { userId: req.user.id, action: 'HISTORY_CLEARED', resource: 'history', metadata: { count } });
+    res.json({ deleted: count });
+  } catch (err) { next(err); }
 });
 
 // ── GET /api/ai/usage ─────────────────────────────────────────────

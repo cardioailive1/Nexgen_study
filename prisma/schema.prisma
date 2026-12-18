@@ -89,6 +89,7 @@ model User {
 
   sessions      Session[]
   generations   Generation[]
+  historyItems  HistoryItem[]
   subscriptions Subscription[]
   auditLogs     AuditLog[]
   dataExports   DataExport[]
@@ -136,6 +137,23 @@ model Generation {
   @@index([userId])
   @@index([tool])
   @@index([createdAt])
+  @@index([userId, createdAt])
+}
+
+// Prompt history (table is created at startup in src/api/server.js). Clinical prompts are never saved.
+model HistoryItem {
+  id        String   @id @default(uuid())
+  userId    String
+  tool      String
+  subTool   String
+  label     String?
+  title     String
+  inputs    Json?
+  output    String
+  model     String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId, createdAt])
 }
 
