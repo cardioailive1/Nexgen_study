@@ -2,7 +2,7 @@
 
 async function checkDailyLimit(prisma, user) {
   // Paid plans have no daily limit
-  if (user.plan === 'SCHOLAR' || user.plan === 'RESEARCHER') return true;
+  if (user.plan === 'SCHOLAR' || user.plan === 'RESEARCHER' || user.plan === 'ADMIN') return true;
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
