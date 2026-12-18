@@ -100,6 +100,7 @@ router.post('/generate', requireAuth, validateAiRequest, async (req, res, next) 
       TRIAL:      { allowed: true,  maxTokens: 2048 },
       SCHOLAR:    { allowed: true,  maxTokens: 4096 },
       RESEARCHER: { allowed: true,  maxTokens: 8192 },
+      ADMIN:      { allowed: true,  maxTokens: 8192 },
     };
 
     const planLimit = planLimits[user.plan] || { allowed: false };
@@ -108,7 +109,7 @@ router.post('/generate', requireAuth, validateAiRequest, async (req, res, next) 
     }
 
     // NexGen Notebook — Researcher only
-    if (tool === 'notebook' && user.plan !== 'RESEARCHER') {
+    if (tool === 'notebook' && !['RESEARCHER', 'ADMIN'].includes(user.plan)) {
       return res.status(403).json({
         error: 'NexGen Notebook is available on the Researcher plan.',
         upgradeUrl: process.env.STRIPE_RESEARCHER_LINK,
@@ -132,7 +133,7 @@ router.post('/generate', requireAuth, validateAiRequest, async (req, res, next) 
       });
     }
 
-    const fast = FAST_TOOLS.includes(tool) && user.plan !== 'RESEARCHER';
+    const fast = FAST_TOOLS.includes(tool) && !['RESEARCHER', 'ADMIN'].includes(user.plan);
     const started = Date.now();
     const result = await callModel({ fast, system, prompt, maxTokens: planLimit.maxTokens });
     const { text, model, inputTokens, outputTokens, costUsd } = result;
@@ -186,7 +187,7 @@ router.get('/usage', requireAuth, async (req, res, next) => {
       req.prisma.generation.count({ where: { userId: req.user.id, createdAt: { gte: today } } }),
       req.prisma.generation.count({ where: { userId: req.user.id } }),
     ]);
-    const limits = { TRIAL: 3, SCHOLAR: 999999, RESEARCHER: 999999 };
+    const limits = { TRIAL: 3, SCHOLAR: 999999, RESEARCHER: 999999, ADMIN: 999999 };
     const limit  = limits[req.user.plan] || 3;
     res.json({ today: todayCount, total: totalCount, limit, remaining: Math.max(0, limit - todayCount) });
   } catch (err) { next(err); }
