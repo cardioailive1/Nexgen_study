@@ -540,6 +540,16 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14
 // ── BACKEND API HELPER ───────────────────────────────────────────
 var _accessToken = null;
 
+// Reads an /api/ai/generate reply; on an error, throws the server's own message so the page can show it.
+function aiJson(r) {
+  return r.json().catch(function(){ return {}; }).then(function(d) {
+    if (r.ok) return d;
+    var msg = d.error || (d.errors && d.errors[0] && d.errors[0].msg) || ('Request failed (HTTP ' + r.status + ')');
+    if (d.upgradeUrl) msg += ' Upgrade: ' + d.upgradeUrl;
+    throw new Error(msg);
+  });
+}
+
 function apiCall(method, path, body) {
   var headers = {'Content-Type':'application/json'};
   if (_accessToken) headers['Authorization'] = 'Bearer ' + _accessToken;
@@ -1130,7 +1140,7 @@ function generate(){
   var prompt = S.promptFn(data);
 
   apiCall('POST','/api/ai/generate',{tool:_tool,subTool:_sub,prompt:S.promptFn(data),system:S.system})
-  .then(function(r){return r.json();})
+  .then(aiJson)
   .then(function(d){
     var text = d.text||'Error generating content.';
     _lastOutput = text;
@@ -1183,7 +1193,7 @@ function generatePptx(S, data){
     +'<div class="output-body"><span style="font-family:var(--mono);font-size:11px;color:var(--muted)">Building your slides\u2026</span></div></div>';
 
   apiCall('POST','/api/ai/generate',{tool:_tool,subTool:_sub,prompt:S.promptFn(data),system:S.system})
-  .then(function(r){return r.json();})
+  .then(aiJson)
   .then(function(d){
     var text = '{'+(d.text||'');
     var jsonData = null;
@@ -1269,7 +1279,7 @@ function generateFlash(S, data){
     '<div class="output-wrap"><div class="output-body"><span style="font-family:var(--mono);font-size:11px;color:var(--muted)">Generating flashcards\u2026</span></div></div>';
 
   apiCall('POST','/api/ai/generate',{tool:_tool,subTool:_sub,prompt:S.promptFn(data),system:S.system})
-  .then(function(r){return r.json();})
+  .then(aiJson)
   .then(function(d){
     var text='{"cards":['+(d.text||']}');
     var cards=null;
