@@ -30,6 +30,18 @@ services:
         sync: false
       - key: SESSION_SECRET
         sync: false
+      - key: AI_PROVIDER
+        value: nexgen
+      - key: AI_FALLBACK_ANTHROPIC
+        value: "false"
+      - key: NEXGEN_API_URL
+        sync: false
+      - key: NEXGEN_API_KEY
+        sync: false
+      - key: NEXGEN_MODEL
+        value: nexgen-pro-v1
+      - key: NEXGEN_MODEL_FAST
+        value: nexgen-pro-v1
       - key: ANTHROPIC_API_KEY
         sync: false
       - key: ANTHROPIC_MODEL_SONNET

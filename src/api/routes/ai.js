@@ -7,23 +7,75 @@ const { checkDailyLimit, incrementDailyUsage } = require('../services/usageServi
 const { auditLog } = require('../services/auditService');
 const { body, validationResult } = require('express-validator');
 
-const router   = express.Router();
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+const nexgen = require('../services/nexgenService');
 
-// Model map — route by plan and tool type
+const router = express.Router();
+
+// ── Provider ─────────────────────────────────────────────────────
+// AI_PROVIDER=nexgen (default): NexGen Pro through the NexGen Console API.
+// AI_PROVIDER=anthropic: the previous Claude setup.
+// AI_FALLBACK_ANTHROPIC=true: if NexGen is down or busy, retry the request on Claude
+// (never for a policy block or a too-long prompt).
+const PROVIDER = (process.env.AI_PROVIDER || 'nexgen').toLowerCase();
+const FALLBACK = process.env.AI_FALLBACK_ANTHROPIC === 'true';
+
+// NexGen models. Both default to Pro; set NEXGEN_MODEL_FAST=nexgen-flash-v1 once Flash is deployed.
+const NEXGEN_MODELS = {
+  main: process.env.NEXGEN_MODEL      || 'nexgen-pro-v1',
+  fast: process.env.NEXGEN_MODEL_FAST || process.env.NEXGEN_MODEL || 'nexgen-pro-v1',
+};
+// The Console caps replies at 4,096 tokens on every plan.
+const NEXGEN_MAX_TOKENS = Number(process.env.NEXGEN_MAX_TOKENS) || 4096;
+
+// Claude models (used when AI_PROVIDER=anthropic, or as fallback).
 const MODELS = {
   sonnet: process.env.ANTHROPIC_MODEL_SONNET || 'claude-sonnet-4-6',
   haiku:  process.env.ANTHROPIC_MODEL_HAIKU  || 'claude-haiku-4-5-20251001',
 };
-
-// Tools that use Haiku (cost optimisation)
-const HAIKU_TOOLS = ['notes', 'flash', 'cite'];
-
-// Cost per token (USD)
 const COST = {
   [MODELS.sonnet]: { input: 3.00 / 1e6, output: 15.00 / 1e6 },
   [MODELS.haiku]:  { input: 1.00 / 1e6, output:  5.00 / 1e6 },
 };
+let anthropic = null;
+function getAnthropic() {
+  if (!anthropic && process.env.ANTHROPIC_API_KEY) anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+  return anthropic;
+}
+
+// Tools that use the cheaper model
+const FAST_TOOLS = ['notes', 'flash', 'cite'];
+
+async function callAnthropic({ fast, system, prompt, maxTokens }) {
+  const client = getAnthropic();
+  if (!client) throw Object.assign(new Error('ANTHROPIC_API_KEY is not set'), { status: 503 });
+  const model = fast ? MODELS.haiku : MODELS.sonnet;
+  const response = await client.messages.create({ model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: prompt }] });
+  const text  = response.content?.[0]?.text || '';
+  const usage = response.usage || { input_tokens: 0, output_tokens: 0 };
+  const rate  = COST[model] || COST[MODELS.sonnet];
+  return {
+    text, model,
+    inputTokens: usage.input_tokens, outputTokens: usage.output_tokens,
+    costUsd: usage.input_tokens * rate.input + usage.output_tokens * rate.output,
+  };
+}
+
+async function callModel({ fast, system, prompt, maxTokens }) {
+  if (PROVIDER === 'anthropic') return { ...(await callAnthropic({ fast, system, prompt, maxTokens })), provider: 'anthropic' };
+  try {
+    const r = await nexgen.generate({
+      model: fast ? NEXGEN_MODELS.fast : NEXGEN_MODELS.main,
+      system, prompt,
+      maxTokens: Math.min(maxTokens, NEXGEN_MAX_TOKENS),
+    });
+    return { ...r, provider: 'nexgen' };
+  } catch (err) {
+    const canFallBack = FALLBACK && err instanceof nexgen.NexGenError && err.status >= 500 && getAnthropic();
+    if (!canFallBack) throw err;
+    console.warn(`[ai] NexGen failed (${err.code}: ${err.message}); falling back to Claude`);
+    return { ...(await callAnthropic({ fast, system, prompt, maxTokens })), provider: 'anthropic-fallback' };
+  }
+}
 
 // Validate and sanitize AI requests
 const validateAiRequest = [
@@ -80,24 +132,11 @@ router.post('/generate', requireAuth, validateAiRequest, async (req, res, next) 
       });
     }
 
-    // Select model
-    const model = HAIKU_TOOLS.includes(tool) && user.plan !== 'RESEARCHER'
-      ? MODELS.haiku
-      : MODELS.sonnet;
-
-    const maxTokens = planLimit.maxTokens;
-
-    // Call Anthropic
-    const response = await anthropic.messages.create({
-      model,
-      max_tokens: maxTokens,
-      system,
-      messages: [{ role: 'user', content: prompt }],
-    });
-
-    const text = response.content?.[0]?.text || '';
-    const usage = response.usage || { input_tokens: 0, output_tokens: 0 };
-    const costUsd = (usage.input_tokens * COST[model].input) + (usage.output_tokens * COST[model].output);
+    const fast = FAST_TOOLS.includes(tool) && user.plan !== 'RESEARCHER';
+    const started = Date.now();
+    const result = await callModel({ fast, system, prompt, maxTokens: planLimit.maxTokens });
+    const { text, model, inputTokens, outputTokens, costUsd } = result;
+    const durationMs = Date.now() - started;
 
     // Track generation (SOC 2 CC7.2)
     await Promise.all([
@@ -107,27 +146,32 @@ router.post('/generate', requireAuth, validateAiRequest, async (req, res, next) 
           tool,
           subTool,
           model,
-          inputTokens:  usage.input_tokens,
-          outputTokens: usage.output_tokens,
+          inputTokens,
+          outputTokens,
           costUsd,
           outputSize:   Buffer.byteLength(text, 'utf8'),
           status:       'COMPLETED',
-          durationMs:   response._request_id ? undefined : undefined,
+          durationMs,
         }
       }),
-      incrementDailyUsage(prisma, user),
+      incrementDailyUsage(prisma, user.id),
       auditLog(prisma, {
         userId: user.id,
         action: 'GENERATION_CREATED',
         resource: 'generation',
-        metadata: { tool, subTool, model, tokens: usage.input_tokens + usage.output_tokens },
+        metadata: { tool, subTool, model, provider: result.provider, tokens: inputTokens + outputTokens },
       }),
     ]);
 
-    res.json({ text, usage: { inputTokens: usage.input_tokens, outputTokens: usage.output_tokens, model } });
+    res.json({ text, usage: { inputTokens, outputTokens, model } });
 
   } catch (err) {
-    if (err.status === 429) {
+    if (err instanceof nexgen.NexGenError) {
+      console.error(`[ai] NexGen error ${err.code}: ${err.message}`);
+      if (err.retryAfter) res.set('Retry-After', String(err.retryAfter));
+      return res.status(err.status).json({ error: err.userMessage || 'AI service temporarily unavailable. Please try again in a moment.' });
+    }
+    if (err.status === 429 || err.status === 503) {
       return res.status(503).json({ error: 'AI service temporarily unavailable. Please try again in a moment.' });
     }
     next(err);
