@@ -102,7 +102,9 @@ async function generate({ model, system, prompt, maxTokens, temperature }) {
   try {
     resp = await fetch(`${API_URL}/v1/console/chat/completions`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${API_KEY}` },
+      // The key goes in both headers: fetch drops Authorization when a redirect changes the host or scheme
+      // (e.g. http -> https, example.com -> www.example.com), but keeps x-api-key, which the Console checks first.
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${API_KEY}`, 'x-api-key': API_KEY },
       body: JSON.stringify(body),
       signal: ctrl.signal,
     });
@@ -114,6 +116,7 @@ async function generate({ model, system, prompt, maxTokens, temperature }) {
     clearTimeout(timer);
   }
 
+  if (resp.redirected) console.warn(`[nexgen] request was redirected to ${resp.url}; set the API address to that host to skip the redirect`);
   const data = await resp.json().catch(() => ({}));
   if (!resp.ok) throw mapError(resp.status, data, resp.headers.get('retry-after'));
 
