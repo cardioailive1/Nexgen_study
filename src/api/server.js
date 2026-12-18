@@ -319,6 +319,26 @@ async function ensureDatabase() {
       );
     `);
 
+    // Prompt history: what the student entered and the answer, kept until they delete it (Clinical is never saved).
+    await p.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "HistoryItem" (
+        "id" TEXT NOT NULL,
+        "userId" TEXT NOT NULL,
+        "tool" TEXT NOT NULL,
+        "subTool" TEXT NOT NULL,
+        "label" TEXT,
+        "title" TEXT NOT NULL,
+        "inputs" JSONB,
+        "output" TEXT NOT NULL,
+        "model" TEXT,
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT "HistoryItem_pkey" PRIMARY KEY ("id")
+      );
+    `);
+    await p.$executeRawUnsafe(`
+      CREATE INDEX IF NOT EXISTS "HistoryItem_userId_createdAt_idx" ON "HistoryItem"("userId", "createdAt" DESC);
+    `);
+
     // Add APPLE to OAuthProvider enum if it doesn't exist
     try {
       await p.$executeRawUnsafe(`ALTER TYPE "OAuthProvider" ADD VALUE IF NOT EXISTS 'APPLE'`);
