@@ -92,8 +92,15 @@ router.post('/generate', requireAuth, validateAiRequest, async (req, res, next) 
     if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
 
     const { tool, subTool, prompt, system, stream = false } = req.body;
-    const user   = req.user;
     const prisma = req.prisma;
+    // Read the plan from the database, not the login token: most sign-in paths issue tokens without a plan,
+    // and a token would also keep an old plan after an upgrade.
+    const dbUser = await prisma.user.findUnique({
+      where: { id: req.user.id },
+      select: { id: true, plan: true, trialEndsAt: true },
+    });
+    if (!dbUser) return res.status(401).json({ error: 'Account not found. Please sign in again.' });
+    const user = dbUser;
 
     // Plan gating
     const planLimits = {
@@ -188,7 +195,8 @@ router.get('/usage', requireAuth, async (req, res, next) => {
       req.prisma.generation.count({ where: { userId: req.user.id } }),
     ]);
     const limits = { TRIAL: 3, SCHOLAR: 999999, RESEARCHER: 999999, ADMIN: 999999 };
-    const limit  = limits[req.user.plan] || 3;
+    const dbUser = await req.prisma.user.findUnique({ where: { id: req.user.id }, select: { plan: true } });
+    const limit  = limits[dbUser?.plan] || 3;
     res.json({ today: todayCount, total: totalCount, limit, remaining: Math.max(0, limit - todayCount) });
   } catch (err) { next(err); }
 });
