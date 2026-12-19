@@ -4,464 +4,567 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>NexGen Study — AI Academic Companion | Corverxis Technologies</title>
-<meta name="description" content="Free AI academic companion for students and researchers. Study notes, essay writing, lecture summarization, research assistance and presentations. Powered by NexGen Ultra."/>
+<meta name="description" content="AI academic companion for students and researchers: study notes, essays, lecture summaries, research help, flashcards and presentations. Powered by NexGen Pro."/>
+<meta name="theme-color" content="#001A30"/>
+<script>try{if(localStorage.getItem('ns_theme')==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600;700&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet"/>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer onerror="console.warn('jsPDF not loaded')"></script>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js" defer onerror="console.warn('PptxGenJS not loaded')"></script>
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+/* ── THEME ─────────────────────────────────────────────────────
+   Navy (brand) is the default. [data-theme="light"] keeps the navy
+   sidebar, top bar and tool header, and lightens the work area.     */
 :root{
-  --bg:#0F2645;--surface:#162E52;--panel:#1B3560;--lift:#1E3D6E;
-  --b:rgba(0,200,255,.1);--b2:rgba(0,200,255,.2);--b3:rgba(0,200,255,.38);
-  --text:#E8F2FB;--dim:#9BC0D8;--muted:#5A84A8;
-  --accent:#00C8FF;--a2:rgba(0,200,255,.12);
-  --green:#00C896;--amber:#FFB830;--red:#FF5C5C;--violet:#9B79FF;
-  --mono:'DM Mono',monospace;--sans:'DM Sans',sans-serif;--display:'Playfair Display',serif;
+  --navy:#001A30;--navy2:#00223D;--navy3:#032B4A;
+  --bg:#00223D;--surface:#032B4A;--panel:#033257;--field:#001A30;
+  --b:rgba(0,200,255,.12);--b2:rgba(0,200,255,.22);--b3:rgba(0,200,255,.42);
+  --text:#FFFFFF;--heading:#FFFFFF;--body:#C9DAE7;--dim:#A9C2D6;--muted:#8FB0C9;
+  --accent:#00C8FF;--accent-text:#00C8FF;--accent-ink:#001A30;--a2:rgba(0,200,255,.1);
+  --eyebrow:#4FC9F0;--band:transparent;--band-border:transparent;
+  --green:#4FD6A5;--red:#FF8A8A;--amber:#FFC85C;--violet:#B9A2FF;
+  --shadow:0 0 0 1px rgba(0,200,255,.06);
+  --sans:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --display:'Plus Jakarta Sans','Inter',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  color-scheme:dark;
 }
-html,body{height:100%;overflow:hidden}
-body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;display:flex;flex-direction:column}
-::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:rgba(0,200,255,.25);border-radius:3px}
+[data-theme="light"]{
+  --bg:#E8F6FC;--surface:#FFFFFF;--panel:#F2F9FC;--field:#F7FCFE;
+  --b:#CBE7F3;--b2:#A9D9EC;--b3:#6FC0DE;
+  --text:#001A30;--heading:#001A30;--body:#1F3A52;--dim:#3E5A72;--muted:#56708A;
+  --accent-text:#00739A;--a2:rgba(0,200,255,.12);
+  --eyebrow:#4FC9F0;--band:#001A30;--band-border:rgba(0,200,255,.14);
+  --green:#0B7A55;--red:#B42318;--amber:#8A5A00;--violet:#5B3FC4;
+  --shadow:0 1px 2px rgba(0,26,48,.06),0 8px 24px rgba(0,26,48,.05);
+  color-scheme:light;
+}
+/* Full-screen screens are always on navy, whatever the theme */
+#authWall,.upgrade-wall,#nxMFAWall,#nxMFASettings,#historyModal,#privacyModal{
+  --bg:#00223D;--surface:#032B4A;--panel:#033257;--field:#001A30;
+  --b:rgba(0,200,255,.12);--b2:rgba(0,200,255,.22);--b3:rgba(0,200,255,.42);
+  --text:#FFFFFF;--heading:#FFFFFF;--body:#C9DAE7;--dim:#A9C2D6;--muted:#8FB0C9;
+  --accent-text:#00C8FF;--green:#4FD6A5;--red:#FF8A8A;color-scheme:dark;
+}
 
-/* ── TOPBAR ── */
-.topbar{display:flex;align-items:center;gap:12px;padding:10px 20px;background:var(--surface);border-bottom:1px solid var(--b);flex-shrink:0;z-index:50}
-.nav-logo{width:28px;height:28px;border-radius:7px;background:var(--a2);border:1px solid var(--b2);display:flex;align-items:center;justify-content:center}
-.nav-brand{font-family:var(--display);font-size:16px;font-weight:800;color:#fff;letter-spacing:-.3px;white-space:nowrap}
-.nav-brand span{color:var(--accent)}
-.tool-tabs{display:flex;gap:4px;overflow-x:auto;flex:1;padding:0 8px}
-.tool-tab{padding:7px 13px;border-radius:7px;border:1px solid transparent;background:transparent;color:var(--dim);font-family:var(--mono);font-size:10px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:5px;white-space:nowrap;flex-shrink:0}
-.tool-tab:hover{color:var(--text);background:var(--a2)}
-.tool-tab.active{background:var(--a2);border-color:var(--b2);color:var(--accent);font-weight:700}
-.nav-btn{padding:6px 12px;border-radius:6px;border:1px solid var(--b2);background:transparent;color:var(--dim);font-family:var(--mono);font-size:9px;cursor:pointer;transition:all .15s;white-space:nowrap}
-.nav-btn.primary{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:700}
-.nav-btn.primary:hover{opacity:.88}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent-text)}
+:focus-visible{outline:2px solid #00C8FF;outline-offset:2px}
+.mark{display:block;flex:none}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--eyebrow)}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-/* ── MAIN ── */
-.main{flex:1;display:flex;overflow:hidden}
-.sidebar{width:220px;background:var(--surface);border-right:1px solid var(--b);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto}
-.sb-section{padding:12px 14px}
-.sb-label{font-family:var(--mono);font-size:8px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
-.sb-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:7px;cursor:pointer;transition:all .15s;font-size:12px;color:var(--dim);margin-bottom:2px}
-.sb-item:hover{background:var(--a2);color:var(--text)}
-.sb-item.active{background:var(--a2);border:1px solid var(--b2);color:var(--accent);font-weight:600}
+/* ── APP SHELL ───────────────────────────────────────────────── */
+.app{display:flex;min-height:100vh}
+.sidebar{width:252px;flex:none;background:var(--navy);border-right:1px solid rgba(0,200,255,.14);position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column;padding:16px 12px;gap:2px;color:#fff;z-index:60}
+.brand{display:flex;align-items:center;gap:11px;padding:4px 8px 18px;text-decoration:none;color:#fff;background:none;border:0;cursor:pointer;text-align:left}
+.brand-name{font-family:var(--display);font-weight:800;font-size:17px;letter-spacing:-.02em;line-height:1}
+.brand-name span{color:#00C8FF}
+.brand-sub{font-family:var(--mono);font-size:9px;letter-spacing:.28em;color:#6F9CBD;margin-top:4px}
+.nav-item,.tool-tab{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:9px;border:0;background:transparent;color:#B7CCDD;font-size:14px;font-weight:500;cursor:pointer;text-align:left;transition:background .15s,color .15s}
+.nav-item:hover,.tool-tab:hover{background:rgba(0,200,255,.07);color:#fff}
+.nav-item.active,.tool-tab.active{background:rgba(0,200,255,.14);color:#fff;box-shadow:inset 2px 0 0 #00C8FF}
+.nav-item .ic{color:#00C8FF}
+.tool-tab .tile{width:26px;height:26px;border-radius:7px;background:rgba(0,200,255,.1);border:1px solid rgba(0,200,255,.22);display:flex;align-items:center;justify-content:center;flex:none;color:#00C8FF}
+.tool-tab .tile .ic{width:14px;height:14px}
+.tool-tab .badge{margin-left:auto;font-size:10px;font-weight:600;color:#00C8FF;border:1px solid rgba(0,200,255,.45);border-radius:999px;padding:0 6px}
+.sb-label{font-family:var(--mono);font-size:10px;letter-spacing:.24em;color:#6F9CBD;padding:18px 10px 8px}
+.sb-foot{margin-top:auto;padding-top:16px;display:flex;flex-direction:column;gap:10px}
+.plan-card{padding:14px;border-radius:12px;background:var(--navy3);border:1px solid rgba(0,200,255,.2)}
+.plan-card .t{font-size:13px;font-weight:600}
+.plan-card .s{font-size:12px;color:#A9C2D6;margin:3px 0 10px}
+.account{display:flex;align-items:center;gap:10px;padding:8px}
+.avatar{width:36px;height:36px;border-radius:50%;border:1.5px solid #00C8FF;background:var(--navy3);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;flex:none;color:#fff}
+.account .who{flex:1;min-width:0}
+.account .nm{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.account .links{display:flex;gap:10px;font-size:12px}
+.account .links button{background:none;border:0;padding:0;color:#8FB0C9;cursor:pointer;font-size:12px}
+.account .links button:hover{color:#fff}
 
-/* ── WORKSPACE ── */
-.workspace{flex:1;display:flex;flex-direction:column;overflow:hidden}
-.ws-header{padding:16px 24px;border-bottom:1px solid var(--b);flex-shrink:0;background:var(--surface)}
-.ws-title{font-family:var(--display);font-size:20px;font-weight:800;color:#fff;letter-spacing:-.3px}
-.ws-sub{font-size:12px;color:var(--muted);margin-top:2px}
-.ws-body{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:16px}
+.main-col{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:50;min-height:64px;background:var(--navy);border-bottom:1px solid rgba(0,200,255,.14);display:flex;align-items:center;gap:10px;padding:10px 24px;color:#fff;flex-wrap:wrap}
+.crumb{display:flex;align-items:center;gap:8px;font-size:14px;color:#8FB0C9;flex:1;min-width:0}
+.crumb b{color:#fff;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{width:40px;height:40px;border-radius:10px;border:1px solid rgba(0,200,255,.25);background:transparent;color:#B7CCDD;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.icon-btn:hover{color:#fff;border-color:rgba(0,200,255,.5)}
+.nav-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:10px;border:1px solid rgba(0,200,255,.25);background:transparent;color:#fff;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.nav-btn:hover{border-color:rgba(0,200,255,.55)}
+.nav-btn.primary{background:#00C8FF;border-color:#00C8FF;color:#001A30;font-weight:700}
+.menu-btn{display:none}
+.scrim{display:none}
 
-/* ── PANELS ── */
-.panel{background:var(--surface);border:1px solid var(--b);border-radius:12px;padding:22px}
-.panel-title{font-size:14px;font-weight:700;color:#fff;margin-bottom:3px}
-.panel-sub{font-size:11.5px;color:var(--muted);margin-bottom:16px;line-height:1.6}
-.field-label{font-family:var(--mono);font-size:8px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:5px;display:block}
-.field-input,.field-select{width:100%;background:var(--panel);border:1px solid var(--b2);border-radius:7px;padding:9px 12px;font-family:var(--sans);font-size:13px;color:var(--text);outline:none;transition:border-color .15s;margin-bottom:12px}
-.field-input:focus,.field-select:focus{border-color:var(--accent)}
-.field-textarea{width:100%;background:var(--panel);border:1px solid var(--b2);border-radius:7px;padding:9px 12px;font-family:var(--mono);font-size:11.5px;color:var(--text);outline:none;transition:border-color .15s;resize:vertical;min-height:100px;margin-bottom:12px}
-.field-textarea:focus{border-color:var(--accent)}
-.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.btn{padding:10px 20px;border-radius:8px;border:none;font-family:var(--mono);font-size:10.5px;font-weight:700;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:7px}
-.btn-primary{background:var(--accent);color:var(--bg)}.btn-primary:hover{opacity:.88}.btn-primary:disabled{opacity:.4;cursor:not-allowed}
-.btn-ghost{background:transparent;border:1px solid var(--b2);color:var(--dim)}.btn-ghost:hover{border-color:var(--b3);color:var(--text)}
-.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+/* ── BUTTONS & FIELDS ────────────────────────────────────────── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border-radius:11px;border:1px solid transparent;font-size:15px;font-weight:600;cursor:pointer;transition:transform .1s,box-shadow .15s,background .15s;text-decoration:none}
+.btn:disabled{opacity:.65;cursor:progress}
+.btn-primary{background:#00C8FF;color:#001A30;font-weight:700;box-shadow:0 0 24px rgba(0,200,255,.28)}
+.btn-primary:hover{box-shadow:0 0 32px rgba(0,200,255,.45)}
+.btn-ghost{background:transparent;border-color:var(--b2);color:var(--text)}
+.btn-ghost:hover{border-color:var(--b3)}
+.btn-sm{padding:7px 12px;font-size:13px;font-weight:500;border-radius:9px}
+.btn-row{display:flex;gap:10px;margin-top:4px}
+.btn-row .btn-primary{flex:1}
 
-/* ── OUTPUT ── */
-.output-wrap{background:var(--surface);border:1px solid var(--b2);border-radius:12px;overflow:hidden;margin-top:4px}
-.output-top{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--b2)}
-.output-label{font-family:var(--mono);font-size:9px;color:var(--accent);letter-spacing:1.5px;text-transform:uppercase;display:flex;align-items:center;gap:6px}
-.output-actions{display:flex;gap:6px}
-.output-body{padding:20px;max-height:520px;overflow-y:auto;font-size:12.5px;line-height:1.8;color:var(--dim)}
-.output-body h1{font-size:18px;color:#fff;margin:16px 0 8px;font-weight:800}
-.output-body h2{font-size:14px;color:var(--accent);margin:14px 0 6px;font-weight:700}
-.output-body h3{font-size:12.5px;color:var(--text);margin:10px 0 5px;font-weight:700}
-.output-body p{margin-bottom:10px;color:var(--dim)}
-.output-body ul,.output-body ol{margin:6px 0 10px 20px;color:var(--dim)}
-.output-body li{margin-bottom:4px}
-.output-body strong{color:#fff}
-.output-body em{color:var(--amber)}
-.output-body table{width:100%;border-collapse:collapse;margin:12px 0}
-.output-body th{background:var(--panel);padding:8px 12px;text-align:left;color:var(--accent);font-family:var(--mono);font-size:9px;border-bottom:1px solid var(--b2)}
-.output-body td{padding:8px 12px;border-bottom:1px solid var(--b);color:var(--text);font-size:12px}
-.output-body blockquote{border-left:3px solid var(--accent);padding:8px 14px;background:var(--a2);border-radius:0 6px 6px 0;margin:10px 0;color:var(--dim);font-style:italic}
-.output-body code{background:var(--panel);padding:2px 6px;border-radius:4px;font-family:var(--mono);font-size:11px;color:var(--accent)}
+/* ── WORKSPACE: TOOL VIEW ────────────────────────────────────── */
+.workspace{flex:1;display:flex;flex-direction:column}
+.ws-header{background:var(--band);border-bottom:1px solid var(--band-border);padding:26px 28px 20px;color:#fff}
+[data-theme="light"] .ws-header{color:#fff}
+.ws-title{font-family:var(--display);font-size:28px;font-weight:800;letter-spacing:-.025em;margin:6px 0 4px;color:#fff}
+.ws-sub{color:#A9C2D6;font-size:15px;margin:0 0 16px;max-width:760px}
+.sub-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:12px;background:#001A30;width:fit-content;max-width:100%}
+.sub-tab{padding:8px 14px;border-radius:9px;border:0;background:transparent;color:#A9C2D6;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.sub-tab:hover{color:#fff}
+.sub-tab.active{background:rgba(0,200,255,.18);color:#fff;font-weight:600;box-shadow:inset 0 0 0 1px rgba(0,200,255,.45)}
+.ws-body{display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:20px;padding:24px 28px 40px;align-items:start}
 
-/* ── XAI ── */
-.xai-block{margin-top:14px;padding:12px 16px;background:rgba(155,121,255,.07);border:1px solid rgba(155,121,255,.2);border-radius:10px}
-.xai-header{font-family:var(--mono);font-size:8.5px;font-weight:700;color:var(--violet);letter-spacing:2px;text-transform:uppercase;margin-bottom:7px;display:flex;align-items:center;gap:6px}
+.panel{background:var(--surface);border:1px solid var(--b);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:16px;box-shadow:var(--shadow);position:sticky;top:84px}
+.panel-title{font-size:13px;font-weight:600;color:var(--muted);text-transform:none}
+.field-label{display:block;font-size:13px;font-weight:600;margin-bottom:7px;color:var(--heading)}
+.field-input,.field-select,.field-textarea{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--b2);background:var(--field);color:var(--text);font-size:14px;line-height:1.5;transition:border-color .15s,box-shadow .15s}
+.field-textarea{resize:vertical;min-height:96px}
+.field-input:focus,.field-select:focus,.field-textarea:focus{outline:none;border-color:#00C8FF;box-shadow:0 0 0 3px rgba(0,200,255,.2)}
+.field-input::placeholder,.field-textarea::placeholder{color:var(--muted)}
+.upload-btn-wrap{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.upload-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;border:1px dashed var(--b3);color:var(--accent-text);font-size:12px;font-weight:600;cursor:pointer}
+.upload-btn:hover{background:var(--a2)}
+.upload-file-name{font-size:12px;color:var(--muted)}
+.notebook-notice{display:flex;gap:10px;padding:12px 14px;border-radius:10px;background:var(--a2);border:1px solid var(--b2);font-size:13px;line-height:1.55;color:var(--body)}
+.notebook-notice strong{color:var(--heading)}
 
-/* ── UPLOAD ZONE ── */
-.upload-zone{border:2px dashed var(--b2);border-radius:10px;padding:22px;text-align:center;cursor:pointer;transition:all .2s;background:var(--a2)}
-.upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:rgba(0,200,255,.08)}
-.upload-zone input[type=file]{display:none}
-.upload-hint{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px}
+#outputArea{min-width:0;display:flex;flex-direction:column;gap:14px}
+.output-empty{border:1.5px dashed var(--b2);border-radius:16px;padding:40px 28px;text-align:center;color:var(--muted);font-size:14px;line-height:1.6}
+.output-empty .em-ic{width:52px;height:52px;margin:0 auto 14px;opacity:.9}
+.output-empty b{display:block;color:var(--heading);font-size:16px;margin-bottom:4px}
+.output-wrap{background:var(--surface);border:1px solid var(--b);border-top:3px solid #00C8FF;border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+.output-top{display:flex;align-items:center;gap:8px;padding:12px 18px;border-bottom:1px solid var(--b);flex-wrap:wrap}
+.output-label{font-size:13px;font-weight:600;color:var(--heading);flex:1;display:flex;align-items:center;gap:8px}
+.output-label .ic{color:var(--accent-text);width:16px;height:16px}
+.output-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.output-body{padding:26px 32px 30px;font-size:15.5px;line-height:1.72;color:var(--body);max-width:820px}
+.output-body h1{font-family:var(--display);font-size:24px;line-height:1.25;letter-spacing:-.02em;color:var(--heading);margin:0 0 14px}
+.output-body h2{font-size:18px;color:var(--heading);margin:24px 0 8px}
+.output-body h3{font-size:16px;color:var(--heading);margin:18px 0 6px}
+.output-body p{margin:0 0 12px}
+.output-body ul,.output-body ol{margin:6px 0 12px 22px;padding:0}
+.output-body li{margin-bottom:5px}
+.output-body strong{color:var(--heading)}
+.output-body em{color:var(--accent-text);font-style:italic}
+.output-body table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px;display:block;overflow-x:auto}
+.output-body th{text-align:left;padding:9px 12px;background:var(--panel);color:var(--heading);border-bottom:1px solid var(--b2);font-size:13px}
+.output-body td{padding:9px 12px;border-bottom:1px solid var(--b);color:var(--body)}
+.output-body blockquote{margin:12px 0;padding:10px 16px;border-left:3px solid #00C8FF;background:var(--a2);border-radius:0 8px 8px 0}
+.output-body code{font-family:var(--mono);font-size:13px;background:var(--panel);padding:2px 6px;border-radius:5px;color:var(--accent-text)}
+.thinking{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:14px}
+.spinner{width:18px;height:18px;border-radius:50%;border:2px solid var(--b2);border-top-color:#00C8FF;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.xai-block{border:1px solid var(--b);border-radius:14px;background:var(--surface);padding:14px 18px;font-size:14px;color:var(--body)}
+.xai-block summary{cursor:pointer;font-weight:600;color:var(--heading);display:flex;align-items:center;gap:8px}
+.xai-block .xai-body{margin-top:10px;line-height:1.65}
+.watermark{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);padding:0 4px}
+.watermark a{text-decoration:none}
 
-/* ── FLASHCARD ── */
-.flashcard-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:12px}
-.flashcard{background:var(--panel);border:1px solid var(--b2);border-radius:10px;padding:16px;cursor:pointer;transition:all .2s;min-height:120px;display:flex;flex-direction:column;justify-content:space-between}
-.flashcard:hover{border-color:var(--accent);transform:translateY(-2px)}
-.flashcard .fc-q{font-size:12.5px;font-weight:600;color:#fff;line-height:1.5;margin-bottom:8px}
-.flashcard .fc-a{font-size:11.5px;color:var(--dim);display:none;line-height:1.6}
+.flashcard-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.flashcard{background:var(--panel);border:1px solid var(--b2);border-radius:14px;padding:18px;cursor:pointer;min-height:150px;display:flex;flex-direction:column;gap:10px;transition:border-color .15s,transform .15s}
+.flashcard:hover{border-color:#00C8FF;transform:translateY(-2px)}
+.flashcard .fc-q{font-weight:600;color:var(--heading);line-height:1.45;font-size:15px}
+.flashcard .fc-a{display:none;color:var(--body);font-size:14px;line-height:1.55;border-top:1px solid var(--b);padding-top:10px}
+.flashcard.revealed{border-color:#00C8FF;background:var(--a2)}
 .flashcard.revealed .fc-a{display:block}
-.flashcard .fc-flip{font-family:var(--mono);font-size:9px;color:var(--accent);cursor:pointer;align-self:flex-end}
+.flashcard .fc-flip{margin-top:auto;font-size:12px;color:var(--accent-text);font-weight:600}
 
-/* ── AUTH WALL ── */
-#authWall{display:none;position:fixed;inset:0;background:rgba(15,38,69,.97);z-index:99999;align-items:flex-start;justify-content:center;backdrop-filter:blur(20px);padding:24px 20px;overflow-y:auto}
-.auth-inner{max-width:880px;width:100%;margin:auto}
-.auth-tab{flex:1;padding:8px;border:none;border-radius:6px;background:transparent;color:var(--muted);font-family:var(--mono);font-size:9.5px;cursor:pointer;transition:all .15s}
-.auth-tab.active{background:var(--accent);color:var(--bg);font-weight:700}
-.auth-input{width:100%;background:var(--panel);border:1px solid var(--b2);border-radius:7px;padding:10px 12px;font-family:var(--mono);font-size:12px;color:var(--text);outline:none;margin-bottom:10px;box-sizing:border-box;transition:border-color .15s}
-.auth-input:focus{border-color:var(--b3)}
-.auth-label{font-family:var(--mono);font-size:8px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:5px}
+/* ── HOME VIEW ───────────────────────────────────────────────── */
+.home{max-width:1080px;width:100%;margin:0 auto;padding:40px 28px 56px;display:flex;flex-direction:column;gap:34px}
+.home h1{font-family:var(--display);font-size:34px;letter-spacing:-.03em;margin:8px 0 6px;color:var(--heading)}
+.home .lead{margin:0;color:var(--dim);font-size:16px}
+.ask{background:var(--surface);border:1px solid var(--b3);border-radius:16px;padding:16px 18px 14px;box-shadow:0 0 40px rgba(0,200,255,.08)}
+.ask textarea{width:100%;border:0;outline:none;resize:none;background:transparent;color:var(--text);font-size:16px;line-height:1.5;min-height:52px}
+.ask textarea::placeholder{color:var(--muted)}
+.ask-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chip{padding:7px 12px;border-radius:999px;border:1px solid var(--b2);background:var(--a2);color:var(--body);font-size:13px;cursor:pointer}
+.chip:hover{border-color:var(--b3);color:var(--heading)}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
+.sec-head h2{font-size:17px;margin:0;color:var(--heading)}
+.link-btn{background:none;border:0;padding:0;color:var(--accent-text);font-size:14px;font-weight:500;cursor:pointer}
+.recent-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.recent{display:flex;flex-direction:column;gap:7px;text-align:left;background:var(--surface);border:1px solid var(--b);border-radius:14px;padding:16px;cursor:pointer;color:var(--text);box-shadow:var(--shadow)}
+.recent:hover{border-color:var(--b3)}
+.recent .k{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent-text)}
+.recent .t{font-weight:600;font-size:15px;line-height:1.35;color:var(--heading);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.recent .w{font-size:12px;color:var(--muted)}
+.empty-note{font-size:14px;color:var(--muted);padding:16px;border:1.5px dashed var(--b2);border-radius:14px}
+.tool-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.tool-card{display:flex;flex-direction:column;align-items:flex-start;gap:10px;text-align:left;background:var(--surface);border:1px solid var(--b);border-radius:14px;padding:14px;cursor:pointer;color:var(--heading);font-size:14px;font-weight:600;box-shadow:var(--shadow)}
+.tool-card:hover{border-color:var(--b3);transform:translateY(-1px)}
+.tool-card .tile{width:36px;height:36px;border-radius:10px;background:var(--a2);border:1px solid var(--b2);display:flex;align-items:center;justify-content:center;color:var(--accent-text)}
 
-/* ── UPGRADE ── */
-.upgrade-wall{display:none;position:fixed;inset:0;background:rgba(15,38,69,.95);z-index:99998;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(14px)}
+/* ── LANDING (signed out) ────────────────────────────────────── */
+#authWall{display:none;position:fixed;inset:0;z-index:99999;overflow-y:auto;background:#001A30;color:#fff;flex-direction:column}
+.lp{width:100%;min-height:100%;overflow-x:clip;position:relative;flex:none}
+.lp-wrap{max-width:1200px;margin:0 auto;padding:0 32px}
+.lp-head{display:flex;align-items:center;gap:28px;padding:20px 0;flex-wrap:wrap;position:relative;z-index:2}
+.lp-nav{display:flex;gap:26px;flex:1;flex-wrap:wrap}
+.lp-nav a{color:#B7CCDD;text-decoration:none;font-size:15px}
+.lp-nav a:hover{color:#fff}
+.lp-hero{display:flex;flex-wrap:wrap;gap:56px;align-items:flex-start;padding:48px 0 72px;position:relative}
+.lp-hero .bgmark{position:absolute;right:-140px;top:-90px;width:640px;height:640px;opacity:.12;pointer-events:none}
+.lp-copy{flex:1 1 520px;min-width:0;position:relative;padding-top:20px}
+.lp-copy h1{font-family:var(--display);font-size:52px;line-height:1.06;letter-spacing:-.035em;margin:18px 0 20px;font-weight:800}
+.lp-copy h1 span{color:#00C8FF}
+.lp-copy p{font-size:19px;line-height:1.55;color:#B7CCDD;margin:0 0 30px;max-width:540px}
+.lp-cta{display:flex;gap:12px;flex-wrap:wrap}
+.lp-fine{font-size:13px;color:#8FB0C9;margin-top:16px}
+.lp-points{display:flex;flex-direction:column;gap:12px;margin-top:34px;max-width:520px}
+.lp-points div{display:flex;gap:12px;align-items:flex-start;color:#C9DAE7;font-size:15px}
+.lp-points .ic{color:#00C8FF;margin-top:2px}
+.auth-card{flex:0 1 400px;width:100%;background:#032B4A;border:1px solid rgba(0,200,255,.3);border-radius:20px;padding:26px;box-shadow:0 30px 80px rgba(0,0,0,.35),0 0 60px rgba(0,200,255,.08);position:relative}
+.auth-tabs{display:flex;background:#001A30;border-radius:12px;padding:4px;margin-bottom:18px;border:1px solid rgba(0,200,255,.14)}
+.auth-tab{flex:1;padding:10px;border-radius:9px;border:0;background:transparent;color:#A9C2D6;font-size:14px;font-weight:600;cursor:pointer}
+.auth-tab.active{background:rgba(0,200,255,.18);color:#fff;box-shadow:inset 0 0 0 1px rgba(0,200,255,.45)}
+.auth-label{display:block;font-size:13px;font-weight:600;color:#fff;margin:0 0 7px}
+.auth-input{width:100%;padding:12px 13px;border-radius:10px;border:1px solid rgba(0,200,255,.28);background:#001A30;color:#fff;font-size:15px;margin-bottom:14px}
+.auth-input:focus{outline:none;border-color:#00C8FF;box-shadow:0 0 0 3px rgba(0,200,255,.2)}
+.auth-input::placeholder{color:#6F8FA8}
+.auth-err{display:none;font-size:13px;color:#FF8A8A;background:rgba(255,92,92,.08);border:1px solid rgba(255,92,92,.3);border-radius:9px;padding:9px 12px;margin-bottom:12px}
+.auth-consent{display:flex;align-items:flex-start;gap:10px;margin:4px 0 16px;font-size:13px;color:#C9DAE7;line-height:1.5}
+.auth-consent input{margin-top:3px;width:16px;height:16px;accent-color:#00C8FF;flex:none}
+.auth-small{text-align:center;font-size:13px;color:#8FB0C9;margin-top:12px}
+.auth-small button{background:none;border:0;padding:0;color:#00C8FF;cursor:pointer;font-size:13px;font-weight:600}
+.lp-section{padding:72px 0;border-top:1px solid rgba(0,200,255,.12)}
+.lp-section.alt{background:#00223D}
+.lp-section h2{font-family:var(--display);font-size:38px;letter-spacing:-.03em;margin:12px 0 10px;font-weight:800}
+.lp-section .intro{font-size:17px;color:#B7CCDD;margin:0 0 34px;max-width:620px}
+.lp-tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.lp-tool{border:1px solid rgba(0,200,255,.16);border-radius:16px;padding:20px;background:#032B4A;display:flex;flex-direction:column;gap:10px}
+.lp-tool .tile{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:rgba(0,200,255,.12);border:1px solid rgba(0,200,255,.3);color:#00C8FF}
+.lp-tool b{font-size:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lp-tool b small{font-size:11px;font-weight:600;color:#00C8FF;border:1px solid rgba(0,200,255,.5);padding:1px 8px;border-radius:999px}
+.lp-tool span{font-size:14px;line-height:1.5;color:#A9C2D6}
+.price-grid{display:flex;gap:20px;flex-wrap:wrap;justify-content:center}
+.price{flex:0 1 330px;background:#032B4A;border:1px solid rgba(0,200,255,.16);border-radius:18px;padding:28px;display:flex;flex-direction:column}
+.price.hi{background:#033257;border:1.5px solid #00C8FF;box-shadow:0 0 48px rgba(0,200,255,.18)}
+.price .n{font-weight:600;font-size:15px;color:#B7CCDD}
+.price.hi .n{color:#00C8FF}
+.price .p{font-family:var(--display);font-size:40px;font-weight:800;margin:8px 0}
+.price .p small{font-size:16px;font-weight:500;color:#B7CCDD}
+.price ul{list-style:none;padding:0;margin:0 0 22px;display:flex;flex-direction:column;gap:9px;flex:1}
+.price li{display:flex;gap:9px;font-size:14px;color:#C9DAE7;line-height:1.45}
+.price li .ic{color:#00C8FF;width:16px;height:16px;margin-top:2px}
+.lp-foot{border-top:1px solid rgba(0,200,255,.12);padding:30px 0;display:flex;align-items:center;gap:18px;flex-wrap:wrap;font-size:14px;color:#8FB0C9}
+.lp-foot .co{flex:1;min-width:240px;display:flex;flex-direction:column;gap:4px}
+.lp-foot .co b{font-family:var(--display);font-size:16px;letter-spacing:.06em;color:#fff}
+.lp-foot .co span{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:#6F9CBD}
+.lp-foot a,.lp-foot button{color:#8FB0C9;text-decoration:none;background:none;border:0;cursor:pointer;font-size:14px;padding:0}
+
+/* ── OVERLAYS ────────────────────────────────────────────────── */
+.upgrade-wall{display:none;position:fixed;inset:0;background:rgba(0,26,48,.92);z-index:99998;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(10px);color:#fff}
 .upgrade-wall.on{display:flex}
+.upgrade-box{max-width:1060px;width:100%;max-height:92vh;overflow-y:auto;position:relative;padding:8px}
+.close-x{position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:10px;background:rgba(0,200,255,.1);border:1px solid rgba(0,200,255,.3);color:#fff;font-size:18px;cursor:pointer}
+#nxMFAWall,#nxMFASettings{display:none;position:fixed;inset:0;background:rgba(0,26,48,.92);z-index:1000000;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(10px);color:#fff}
+.toast{position:fixed;bottom:22px;right:22px;background:#032B4A;border:1px solid rgba(0,200,255,.45);border-radius:12px;padding:12px 16px;font-size:14px;color:#fff;z-index:2147483647;opacity:0;transition:opacity .25s;pointer-events:none;box-shadow:0 12px 32px rgba(0,0,0,.35);max-width:360px}
 
-/* ── MFA ── */
-#nxMFAWall,#nxMFASettings{display:none;position:fixed;inset:0;background:rgba(15,38,69,.95);z-index:1000000;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(14px)}
-
-/* ── EMPTY STATE ── */
-.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;padding:40px}
-.empty-icon{font-size:48px;margin-bottom:16px;opacity:.5}
-.empty-title{font-family:var(--display);font-size:24px;font-weight:800;color:#fff;margin-bottom:8px}
-.empty-sub{font-size:13px;color:var(--muted);max-width:420px;line-height:1.7;margin-bottom:28px}
-.quick-starters{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:560px}
-.qs{padding:8px 16px;background:var(--a2);border:1px solid var(--b2);border-radius:20px;font-size:12px;color:var(--accent);cursor:pointer;transition:all .15s}
-.qs:hover{border-color:var(--accent);background:rgba(0,200,255,.18)}
-
-/* ── TOAST ── */
-.notebook-notice{display:flex;align-items:flex-start;gap:9px;padding:11px 14px;background:rgba(155,121,255,.08);border:1px solid rgba(155,121,255,.25);border-radius:9px;margin-bottom:14px;font-size:12px;color:#C4B0E0;line-height:1.6}
-.notebook-notice strong{color:#fff}
-.toast{position:fixed;bottom:20px;right:20px;background:var(--panel);border:1px solid var(--b3);border-radius:8px;padding:10px 16px;font-family:var(--mono);font-size:12px;color:var(--accent);z-index:999999;opacity:0;transition:opacity .25s;pointer-events:none}
-
-/* ── WATERMARK ── */
-.upload-btn-wrap{display:inline-flex;align-items:center;gap:8px;margin-bottom:8px}
-.upload-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:var(--a2);border:1px solid var(--b2);border-radius:7px;font-family:var(--mono);font-size:9.5px;color:var(--accent);cursor:pointer;transition:all .15s;font-weight:600}
-.upload-btn:hover{border-color:var(--b3);background:rgba(0,200,255,.18)}
-.upload-file-name{font-family:var(--mono);font-size:9px;color:var(--muted);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.watermark{margin-top:16px;padding:10px 14px;background:var(--a2);border:1px solid var(--b);border-radius:8px;display:flex;align-items:center;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--muted)}
-.watermark strong{color:var(--accent)}
-
-@media(max-width:860px){.sidebar{display:none}.tool-tabs{padding:0}}
+/* ── RESPONSIVE ──────────────────────────────────────────────── */
+@media (max-width:1100px){
+  .ws-body{grid-template-columns:minmax(0,1fr)}
+  .panel{position:static}
+  .tool-grid,.lp-tools{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:860px){
+  .sidebar{position:fixed;left:0;top:0;bottom:0;transform:translateX(-105%);transition:transform .2s;box-shadow:12px 0 40px rgba(0,0,0,.4)}
+  .app.nav-open .sidebar{transform:none}
+  .app.nav-open .scrim{display:block;position:fixed;inset:0;background:rgba(0,10,20,.55);z-index:55}
+  .menu-btn{display:inline-flex}
+  .topbar{padding:10px 14px}
+  .topbar .hide-sm{display:none}
+  .ws-header{padding:20px 16px 16px}
+  .ws-title{font-size:24px}
+  .sub-tabs{flex-wrap:nowrap;overflow-x:auto;width:100%}
+  .ws-body{padding:16px 14px 32px}
+  .output-body{padding:20px 18px 24px}
+  .home{padding:24px 16px 40px;gap:26px}
+  .home h1{font-size:28px}
+  .recent-grid{grid-template-columns:minmax(0,1fr)}
+  .tool-grid,.lp-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lp-wrap{padding:0 18px}
+  .lp-nav{display:none}
+  .lp-hero .bgmark{display:none}
+  .lp-hero{padding:20px 0 48px;gap:32px}
+  .lp-copy h1{font-size:38px}
+  .lp-copy p{font-size:17px}
+  .lp-section h2{font-size:30px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="nxMark" viewBox="0 0 100 100" fill="none"><polygon points="50.0,6.0 88.1,28.0 88.1,72.0 50.0,94.0 11.9,72.0 11.9,28.0" stroke="#00C8FF" stroke-width="2.6" fill="rgba(0,200,255,.08)"/><polygon points="50.0,20.0 76.0,35.0 76.0,65.0 50.0,80.0 24.0,65.0 24.0,35.0" stroke="#00C8FF" stroke-width="1.6" stroke-opacity=".7" fill="none"/><polygon points="50.0,33.0 64.7,41.5 64.7,58.5 50.0,67.0 35.3,58.5 35.3,41.5" stroke="#00C8FF" stroke-width="1.2" stroke-opacity=".55" fill="rgba(0,200,255,.1)"/><line x1="50.0" y1="6.0" x2="50.0" y2="20.0" stroke="#00C8FF" stroke-width="1.2" stroke-opacity=".5"/><line x1="88.1" y1="28.0" x2="76.0" y2="35.0" stroke="#00C8FF" stroke-width="1.2" stroke-opacity=".5"/><line x1="88.1" y1="72.0" x2="76.0" y2="65.0" stroke="#00C8FF" stroke-width="1.2" stroke-opacity=".5"/><line x1="50.0" y1="94.0" x2="50.0" y2="80.0" stroke="#00C8FF" stroke-width="1.2" stroke-opacity=".5"/><line x1="11.9" y1="72.0" x2="24.0" y2="65.0" stroke="#00C8FF" stroke-width="1.2" stroke-opacity=".5"/><line x1="11.9" y1="28.0" x2="24.0" y2="35.0" stroke="#00C8FF" stroke-width="1.2" stroke-opacity=".5"/><line x1="50" y1="50" x2="50.0" y2="33.0" stroke="#00C8FF" stroke-width="1" stroke-opacity=".5"/><line x1="50" y1="50" x2="64.7" y2="41.5" stroke="#00C8FF" stroke-width="1" stroke-opacity=".5"/><line x1="50" y1="50" x2="64.7" y2="58.5" stroke="#00C8FF" stroke-width="1" stroke-opacity=".5"/><line x1="50" y1="50" x2="50.0" y2="67.0" stroke="#00C8FF" stroke-width="1" stroke-opacity=".5"/><line x1="50" y1="50" x2="35.3" y2="58.5" stroke="#00C8FF" stroke-width="1" stroke-opacity=".5"/><line x1="50" y1="50" x2="35.3" y2="41.5" stroke="#00C8FF" stroke-width="1" stroke-opacity=".5"/><circle cx="50.0" cy="6.0" r="4" fill="#00C8FF"/><circle cx="88.1" cy="28.0" r="4" fill="#00C8FF"/><circle cx="88.1" cy="72.0" r="4" fill="#00C8FF"/><circle cx="50.0" cy="94.0" r="4" fill="#00C8FF"/><circle cx="11.9" cy="72.0" r="4" fill="#00C8FF"/><circle cx="11.9" cy="28.0" r="4" fill="#00C8FF"/><circle cx="50.0" cy="20.0" r="2.2" fill="#00C8FF"/><circle cx="76.0" cy="35.0" r="2.2" fill="#00C8FF"/><circle cx="76.0" cy="65.0" r="2.2" fill="#00C8FF"/><circle cx="50.0" cy="80.0" r="2.2" fill="#00C8FF"/><circle cx="24.0" cy="65.0" r="2.2" fill="#00C8FF"/><circle cx="24.0" cy="35.0" r="2.2" fill="#00C8FF"/><circle cx="50" cy="50" r="7" fill="#00C8FF"/><circle cx="50" cy="50" r="3.8" fill="#001A30"/><circle cx="50" cy="50" r="1.7" fill="#00C8FF"/></symbol></defs></svg>
 
-<!-- ══════════════════════════════════════════════════════════ -->
-<!-- TOPBAR                                                      -->
-<!-- ══════════════════════════════════════════════════════════ -->
-<div class="topbar">
-  <div class="nav-logo">
-    <svg width="16" height="16" viewBox="0 0 28 28" fill="none">
-      <polygon points="14,2 24,7.5 24,20.5 14,26 4,20.5 4,7.5" stroke="#00C8FF" stroke-width="1.5" fill="none"/>
-      <circle cx="14" cy="14" r="2.5" fill="#00C8FF"/>
-    </svg>
-  </div>
-  <div class="nav-brand">NexGen <span>Study</span></div>
+<div class="app" id="app">
+  <div class="scrim" onclick="toggleNav(false)"></div>
+  <!-- ── SIDEBAR ─────────────────────────────────────────── -->
+  <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+    <button class="brand" onclick="showHome()" aria-label="NexGen Study home">
+      <svg class="mark" width="34" height="34" aria-hidden="true"><use href="#nxMark"/></svg>
+      <span><span class="brand-name">NexGen <span>Study</span></span><span class="brand-sub" style="display:block">CORVERXIS</span></span>
+    </button>
+    <button class="nav-item active" id="navHome" onclick="showHome()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+    <button class="nav-item" id="navHistory" onclick="openHistory()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8 M3 3v5h5 M12 7v5l3 2"/></svg>History</button>
+    <div class="sb-label">TOOLS</div>
+    <button class="tool-tab" id="tabNotes" onclick="setTool('notes')"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h12l4 4v12H4z M8 12h8 M8 16h5"/></svg></span>Study Notes</button>
+    <button class="tool-tab" id="tabEssay" onclick="setTool('essay')"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>Essay Writer</button>
+    <button class="tool-tab" id="tabLecture" onclick="setTool('lecture')"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M19 11a7 7 0 0 1-14 0 M12 18v3"/></svg></span>Lecture Summary</button>
+    <button class="tool-tab" id="tabResearch" onclick="setTool('research')"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M21 21l-5-5"/></svg></span>Research Assistant</button>
+    <button class="tool-tab" id="tabSlides" onclick="setTool('slides')"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3z M8 20h8 M12 16v4"/></svg></span>Presentations</button>
+    <button class="tool-tab" id="tabFlash" onclick="setTool('flash')"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h13v12H4z M7 3h13v12"/></svg></span>Flashcards</button>
+    <button class="tool-tab" id="tabCite" onclick="setTool('cite')"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg></span>Citations</button>
+    <button class="tool-tab" id="tabNotebook" onclick="setTool('notebook')"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6 M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg></span>Notebook<span class="badge">Researcher</span></button>
+    <button class="tool-tab" id="tabStem" onclick="setTool('stem')"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10 M9 3v5L4 19a1 1 0 0 0 1 2h14a1 1 0 0 0 1-2L15 8V3 M7 14h10"/></svg></span>STEM Education</button>
+    <button class="tool-tab" id="tabClinical" onclick="setTool('clinical')"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/></svg></span>Nursing &amp; Medicine</button>
+    <div class="sb-foot">
+      <div class="plan-card" id="planCard">
+        <div class="t" id="planName">Free trial</div>
+        <div class="s" id="planDesc">3 generations a day</div>
+        <button class="btn btn-primary btn-sm" id="planBtn" style="width:100%" onclick="document.getElementById('upgradeWall').classList.add('on')">Upgrade</button>
+      </div>
+      <div class="account">
+        <div class="avatar" id="userInitials" aria-hidden="true">?</div>
+        <div class="who">
+          <div class="nm" id="userName">Signed out</div>
+          <div class="links">
+            <button id="mfaNavBtn" style="display:none" onclick="document.getElementById('nxMFASettings').style.display='flex';nxMFALoadStatus();">Security</button>
+            <button id="userPill" style="display:none" onclick="signOut()">Sign out</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
 
-  <div class="tool-tabs" id="toolTabs">
-    <button class="tool-tab active" id="tabNotes"    onclick="setTool('notes')">   &#x1F4DD; Study Notes</button>
-    <button class="tool-tab"        id="tabEssay"    onclick="setTool('essay')">   &#x270F;&#xFE0F; Essay Writer</button>
-    <button class="tool-tab"        id="tabLecture"  onclick="setTool('lecture')"> &#x1F3A4; Lecture Summary</button>
-    <button class="tool-tab"        id="tabResearch" onclick="setTool('research')">&#x1F50D; Research Assistant</button>
-    <button class="tool-tab"        id="tabSlides"   onclick="setTool('slides')">  &#x1F4CA; Presentations</button>
-    <button class="tool-tab"        id="tabFlash"    onclick="setTool('flash')">   &#x26A1; Flashcards</button>
-    <button class="tool-tab"        id="tabCite"     onclick="setTool('cite')">    &#x1F4DA; Citations</button>
-    <button class="tool-tab"        id="tabNotebook" onclick="setTool('notebook')">&#x1F9EA; NexGen Notebook</button>
-    <button class="tool-tab"        id="tabStem"     onclick="setTool('stem')">&#x1F52C; STEM Education</button>
-    <button class="tool-tab"        id="tabClinical" onclick="setTool('clinical')">&#x1FA7A; Nursing &amp; Medicine</button>
-  </div>
+  <div class="main-col">
+    <!-- ── TOP BAR ─────────────────────────────────────────── -->
+    <header class="topbar">
+      <button class="icon-btn menu-btn" onclick="toggleNav()" aria-label="Open menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16 M4 12h16 M4 18h16"/></svg></button>
+      <div class="crumb" id="crumb"><b>Home</b></div>
+      <button id="historyNavBtn" class="nav-btn hide-sm" onclick="openHistory()" style="display:none" title="Your past prompts and answers"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8 M3 3v5h5 M12 7v5l3 2"/></svg>History</button>
+      <button id="upgradeBtn" class="nav-btn hide-sm" onclick="document.getElementById('upgradeWall').classList.add('on')">Upgrade</button>
+      <button id="themeBtn" class="icon-btn" onclick="toggleTheme()" aria-label="Switch to light mode" title="Switch to light mode"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2 M12 19v2 M3 12h2 M19 12h2 M5.6 5.6l1.4 1.4 M17 17l1.4 1.4 M5.6 18.4L7 17 M17 7l1.4-1.4 M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z"/></svg></button>
+      <button id="signInBtn" onclick="showAuth('up')" class="nav-btn primary" style="display:none">Sign up free</button>
+    </header>
 
-  <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-    
-    <button id="historyNavBtn" class="nav-btn" onclick="openHistory()" style="display:none" title="Your past prompts and answers">&#x1F558; History</button>
-    <button class="nav-btn" onclick="document.getElementById('upgradeWall').classList.add('on')">&#x1F4B3; Upgrade</button>
-    <button id="mfaNavBtn" onclick="document.getElementById('nxMFASettings').style.display='flex';nxMFALoadStatus();" style="display:none;padding:5px 10px;background:transparent;border:1px solid var(--b2);color:var(--accent);border-radius:6px;font-family:var(--mono);font-size:9px;cursor:pointer">&#x1F512;</button>
-    <button id="signInBtn" onclick="showAuth('up')" class="nav-btn primary">Free Sign Up</button>
-    <button id="userPill"  onclick="signOut()" style="display:none;padding:5px 12px;background:transparent;border:1px solid var(--b2);color:var(--accent);border-radius:6px;font-family:var(--mono);font-size:9px;cursor:pointer" title="Sign out"></button>
+    <main class="workspace" id="workspace">
+      <!-- ── HOME ──────────────────────────────────────────── -->
+      <section class="home" id="homeView" aria-labelledby="homeTitle">
+        <div>
+          <div class="eyebrow">Dashboard</div>
+          <h1 id="homeTitle">Welcome back</h1>
+          <p class="lead">What are you working on today?</p>
+        </div>
+        <div class="ask">
+          <label for="askBox" class="sr-only">Describe what you need</label>
+          <textarea id="askBox" rows="2" placeholder="e.g. Make flashcards on the cardiac cycle for my exam on Friday" onkeydown="if(event.key==='Enter'&amp;&amp;!event.shiftKey){event.preventDefault();routeAsk();}"></textarea>
+          <div class="ask-row">
+            <button class="chip" onclick="askChip('Summarise my lecture on ')">Summarise a lecture</button>
+            <button class="chip" onclick="askChip('Draft an essay on ')">Draft an essay</button>
+            <button class="chip" onclick="askChip('Explain the concept of ')">Explain a concept</button>
+            <button class="chip" onclick="askChip('Format a citation for ')">Format a citation</button>
+            <span style="flex:1"></span>
+            <button class="btn btn-primary btn-sm" style="padding:10px 18px;font-weight:700" onclick="routeAsk()">Start</button>
+          </div>
+        </div>
+        <div id="recentSec">
+          <div class="sec-head"><h2>Pick up where you left off</h2><button class="link-btn" onclick="openHistory()">View all history</button></div>
+          <div class="recent-grid" id="recentList"><div class="empty-note">Loading&hellip;</div></div>
+        </div>
+        <div>
+          <div class="sec-head"><h2>All tools</h2></div>
+          <div class="tool-grid">
+        <button class="tool-card" onclick="setTool('notes')"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h12l4 4v12H4z M8 12h8 M8 16h5"/></svg></span>Study Notes</button>
+        <button class="tool-card" onclick="setTool('essay')"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>Essay Writer</button>
+        <button class="tool-card" onclick="setTool('lecture')"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M19 11a7 7 0 0 1-14 0 M12 18v3"/></svg></span>Lecture Summary</button>
+        <button class="tool-card" onclick="setTool('research')"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M21 21l-5-5"/></svg></span>Research Assistant</button>
+        <button class="tool-card" onclick="setTool('slides')"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3z M8 20h8 M12 16v4"/></svg></span>Presentations</button>
+        <button class="tool-card" onclick="setTool('flash')"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h13v12H4z M7 3h13v12"/></svg></span>Flashcards</button>
+        <button class="tool-card" onclick="setTool('cite')"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg></span>Citations</button>
+        <button class="tool-card" onclick="setTool('notebook')"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6 M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg></span>NexGen Notebook</button>
+        <button class="tool-card" onclick="setTool('stem')"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10 M9 3v5L4 19a1 1 0 0 0 1 2h14a1 1 0 0 0 1-2L15 8V3 M7 14h10"/></svg></span>STEM Education</button>
+        <button class="tool-card" onclick="setTool('clinical')"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/></svg></span>Nursing &amp; Medicine</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── TOOL ──────────────────────────────────────────── -->
+      <section id="toolView" style="display:none" aria-labelledby="wsTitle">
+        <div class="ws-header">
+          <div class="eyebrow" id="wsEyebrow">Study</div>
+          <h1 class="ws-title" id="wsTitle">Study Notes Generator</h1>
+          <p class="ws-sub" id="wsSub">Transform any text, reading or topic into structured study notes</p>
+          <div class="sub-tabs" id="subTabs" role="tablist" aria-label="Choose a task"></div>
+        </div>
+        <div class="ws-body" id="wsBody"></div>
+      </section>
+    </main>
   </div>
 </div>
 
-<!-- ══════════════════════════════════════════════════════════ -->
-<!-- MAIN LAYOUT                                                 -->
-<!-- ══════════════════════════════════════════════════════════ -->
-<div class="main">
-
-  <!-- SIDEBAR -->
-  <div class="sidebar">
-
-    <div class="sb-section">
-      <div class="sb-label">Study Notes</div>
-      <div class="sb-item active" id="sb-notes-from-text" onclick="setSubTool('notes','from-text')">&#x1F4C4; Notes from Text</div>
-      <div class="sb-item"        id="sb-notes-from-upload" onclick="setSubTool('notes','from-upload')">&#x1F4CE; Notes from Upload</div>
-      <div class="sb-item"        id="sb-notes-mindmap" onclick="setSubTool('notes','mindmap')">&#x1F9E0; Concept Map</div>
-    </div>
-
-    <div class="sb-section">
-      <div class="sb-label">Essay Writer</div>
-      <div class="sb-item" id="sb-essay-academic" onclick="setSubTool('essay','academic')">&#x1F4D6; Academic Essay</div>
-      <div class="sb-item" id="sb-essay-critique" onclick="setSubTool('essay','critique')">&#x270F;&#xFE0F; Critical Analysis</div>
-      <div class="sb-item" id="sb-essay-compare" onclick="setSubTool('essay','compare')">&#x2194;&#xFE0F; Compare &amp; Contrast</div>
-      <div class="sb-item" id="sb-essay-personal" onclick="setSubTool('essay','personal')">&#x1F9D1; Personal Statement</div>
-      <div class="sb-item" id="sb-essay-proposal" onclick="setSubTool('essay','proposal')">&#x1F4CB; Research Proposal</div>
-    </div>
-
-    <div class="sb-section">
-      <div class="sb-label">Research</div>
-      <div class="sb-item" id="sb-research-lit" onclick="setSubTool('research','lit')">&#x1F4DA; Literature Review</div>
-      <div class="sb-item" id="sb-research-argue" onclick="setSubTool('research','argue')">&#x2696;&#xFE0F; Argument Mapping</div>
-      <div class="sb-item" id="sb-research-counter" onclick="setSubTool('research','counter')">&#x1F914; Counterarguments</div>
-      <div class="sb-item" id="sb-research-thesis" onclick="setSubTool('research','thesis')">&#x1F3AF; Thesis Statement</div>
-    </div>
-
-    <div class="sb-section">
-      <div class="sb-label">NexGen Notebook</div>
-      <div class="sb-item" id="sb-notebook-research" onclick="setSubTool('notebook','research')">&#x1F4AC; Research Critique</div>
-      <div class="sb-item" id="sb-notebook-bizplan" onclick="setSubTool('notebook','bizplan')">&#x1F4BC; Business Plan Analysis</div>
-      <div class="sb-item" id="sb-notebook-docreview" onclick="setSubTool('notebook','docreview')">&#x1F4CB; Document Review</div>
-      <div class="sb-item" id="sb-notebook-recommend" onclick="setSubTool('notebook','recommend')">&#x2B50; Recommendations</div>
-      <div class="sb-item" id="sb-notebook-debate" onclick="setSubTool('notebook','debate')">&#x2696;&#xFE0F; Academic Debate</div>
-    </div>
-
-    <div class="sb-section">
-      <div class="sb-label">STEM Education</div>
-      <div class="sb-item" id="sb-stem-explain"   onclick="setSubTool('stem','explain')">&#x1F4A1; Concept Explainer</div>
-      <div class="sb-item" id="sb-stem-problems"  onclick="setSubTool('stem','problems')">&#x2795; Problem Solver</div>
-      <div class="sb-item" id="sb-stem-proofguide" onclick="setSubTool('stem','proofguide')">&#x221A; Proof Guide</div>
-      <div class="sb-item" id="sb-stem-labdesign" onclick="setSubTool('stem','labdesign')">&#x1F9EC; Lab Design</div>
-      <div class="sb-item" id="sb-stem-codelearn" onclick="setSubTool('stem','codelearn')">&#x1F4BB; Code &amp; Algorithms</div>
-      <div class="sb-item" id="sb-stem-formulasheet" onclick="setSubTool('stem','formulasheet')">&#x1F4D0; Formula Sheet</div>
-    </div>
-
-    <div class="sb-section">
-      <div class="sb-label">Nursing &amp; Medicine</div>
-      <div class="sb-item" id="sb-clinical-concepts"         onclick="setSubTool('clinical','concepts')">&#x1F9EC; Clinical Concepts</div>
-      <div class="sb-item" id="sb-clinical-homework"         onclick="setSubTool('clinical','homework')">&#x1F4DA; Homework &amp; Assignments</div>
-      <div class="sb-item" id="sb-clinical-pharmacology"     onclick="setSubTool('clinical','pharmacology')">&#x1F48A; Pharmacology</div>
-      <div class="sb-item" id="sb-clinical-casestudy"        onclick="setSubTool('clinical','casestudy')">&#x1F4CB; Case Study Analysis</div>
-      <div class="sb-item" id="sb-clinical-nursingprocess"   onclick="setSubTool('clinical','nursingprocess')">&#x1FA7A; Nursing Process &amp; Care Plans</div>
-      <div class="sb-item" id="sb-clinical-anatomy"          onclick="setSubTool('clinical','anatomy')">&#x1FAC0; Anatomy &amp; Physiology</div>
-      <div class="sb-item" id="sb-clinical-pathophysiology"  onclick="setSubTool('clinical','pathophysiology')">&#x1F9E0; Pathophysiology</div>
-      <div class="sb-item" id="sb-clinical-mentalhealth"     onclick="setSubTool('clinical','mentalhealth')">&#x1F9E0; Mental Health &amp; Psychiatry</div>
-      <div class="sb-item" id="sb-clinical-clinicalskills"   onclick="setSubTool('clinical','clinicalskills')">&#x1F4DD; Clinical Skills &amp; Procedures</div>
-      <div class="sb-item" id="sb-clinical-leadership"       onclick="setSubTool('clinical','leadership')">&#x2696;&#xFE0F; Leadership, Law &amp; Ethics</div>
-      <div class="sb-item" id="sb-clinical-evidencepractice" onclick="setSubTool('clinical','evidencepractice')">&#x1F4CA; Evidence-Based Practice</div>
-      <div class="sb-item" id="sb-clinical-examprep"         onclick="setSubTool('clinical','examprep')">&#x1F3AF; Exam Prep (NCLEX/OSCE)</div>
-      <div class="sb-item" id="sb-clinical-reflection"       onclick="setSubTool('clinical','reflection')">&#x1F4AC; Reflective Writing</div>
-    </div>
-
-    <div style="margin-top:auto;padding:14px;border-top:1px solid var(--b)">
-      <div style="background:linear-gradient(135deg,var(--a2) 0%,rgba(155,121,255,.1) 100%);border:1px solid var(--b2);border-radius:8px;padding:12px">
-        <div style="font-family:var(--mono);font-size:8px;color:var(--accent);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px">&#x1F393; NexGen Study</div>
-        <div style="font-size:11.5px;color:var(--dim);line-height:1.6;margin-bottom:10px">Scholar $29/mo &nbsp;&middot;&nbsp; Researcher $59/mo. NexGen Study.</div>
-        <button onclick="document.getElementById('upgradeWall').classList.add('on')" style="width:100%;padding:7px;background:var(--accent);color:var(--bg);border:none;border-radius:6px;font-family:var(--mono);font-size:9px;font-weight:700;cursor:pointer">Upgrade for Unlimited</button>
-      </div>
-      <div style="margin-top:12px;padding:8px 10px;background:var(--a2);border-radius:7px;display:flex;align-items:center;gap:7px">
-        <svg width="14" height="14" viewBox="0 0 28 28" fill="none"><polygon points="14,2 24,7.5 24,20.5 14,26 4,20.5 4,7.5" stroke="#00C8FF" stroke-width="1.5" fill="none"/><circle cx="14" cy="14" r="2.5" fill="#00C8FF"/></svg>
-        <div><div style="font-size:10px;font-weight:700;color:#fff">NexGen Ultra</div><div style="font-family:var(--mono);font-size:7px;color:var(--muted)">Corverxis Technologies</div></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- WORKSPACE -->
-  <div class="workspace">
-    <div class="ws-header">
-      <div class="ws-title" id="wsTitle">Study Notes Generator</div>
-      <div class="ws-sub" id="wsSub">Transform any text, reading or topic into structured study notes</div>
-    </div>
-    <div class="ws-body" id="wsBody">
-      <!-- dynamic content -->
-    </div>
-  </div>
-</div>
-
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- ══════════════════════════════════════════════════════════ -->
-<!-- AUTH WALL                                                   -->
+<!-- LANDING + SIGN IN (shown when signed out)                   -->
 <!-- ══════════════════════════════════════════════════════════ -->
 <div id="authWall">
-<div class="auth-inner">
+ <div class="lp">
+  <div class="lp-wrap">
+    <header class="lp-head">
+      <a href="#" class="brand" style="padding:0" onclick="event.preventDefault();document.getElementById('authWall').scrollTo({top:0,behavior:'smooth'})">
+        <svg class="mark" width="38" height="38" aria-hidden="true"><use href="#nxMark"/></svg>
+        <span><span class="brand-name" style="font-size:19px">NexGen <span>Study</span></span><span class="brand-sub" style="display:block">CORVERXIS</span></span>
+      </a>
+      <nav class="lp-nav" aria-label="Page sections">
+        <a href="#lpTools">Tools</a><a href="#lpPricing">Pricing</a><a href="#lpTools">For nursing students</a>
+      </nav>
+      <div style="display:flex;gap:10px">
+        <button class="nav-btn" style="border-color:transparent" onclick="authTab('in');focusAuth()">Sign in</button>
+        <button class="nav-btn" style="color:#00C8FF;border-color:rgba(0,200,255,.5)" onclick="authTab('up');focusAuth()">Start free</button>
+      </div>
+    </header>
 
-  <div style="display:flex;align-items:center;gap:12px;margin-bottom:22px">
-    <svg width="36" height="36" viewBox="0 0 28 28" fill="none">
-      <polygon points="14,2 24,7.5 24,20.5 14,26 4,20.5 4,7.5" stroke="#00C8FF" stroke-width="1.5" fill="none"/>
-      <polygon points="14,7 20,10.5 20,17.5 14,21 8,17.5 8,10.5" stroke="#00C8FF" stroke-width="1" fill="none" opacity=".6"/>
-      <circle cx="14" cy="14" r="2.5" fill="#00C8FF"/>
-    </svg>
-    <div>
-      <div style="font-family:var(--display);font-size:22px;font-weight:800;color:#fff">NexGen <span style="color:var(--accent)">Study</span></div>
-      <div style="font-family:var(--mono);font-size:8px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-top:2px">Corverxis Technologies</div>
-    </div>
+    <section class="lp-hero">
+      <svg class="bgmark" width="640" height="640" aria-hidden="true"><use href="#nxMark"/></svg>
+      <div class="lp-copy" id="authHighlights">
+        <div class="eyebrow">Now powered by NexGen Pro</div>
+        <h1>Your AI study partner.<br><span>Built for every student.</span></h1>
+        <p>Notes, essays, flashcards, slide decks, research and nursing support &mdash; in one calm workspace that keeps everything you make.</p>
+        <div class="lp-cta">
+          <button class="btn btn-primary" style="padding:15px 24px;font-size:16px" onclick="authTab('up');focusAuth()">Try it free for 7 days</button>
+          <a class="btn btn-ghost" style="padding:15px 22px;font-size:16px;color:#fff;border-color:rgba(183,204,221,.35)" href="#lpTools">See the tools</a>
+        </div>
+        <div class="lp-fine">No card needed for the trial. Then Scholar $29/mo or Researcher $59/mo.</div>
+        <div class="lp-points">
+          <div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span>Ten tools for notes, essays, research, slides, flashcards, citations, STEM and nursing.</span></div>
+          <div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span>Everything you generate is saved to your History, so you can come back to it.</span></div>
+          <div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span>Download answers as PDF and presentations as real .pptx files.</span></div>
+        </div>
+      </div>
+
+      <div class="auth-card" id="authCard">
+        <div class="auth-tabs" role="tablist" aria-label="Sign in or sign up">
+          <button id="tabIn" class="auth-tab" onclick="authTab('in')">Sign in</button>
+          <button id="tabUp" class="auth-tab active" onclick="authTab('up')">Sign up free</button>
+        </div>
+        <div id="errIn" class="auth-err" role="alert"></div>
+        <div id="errUp" class="auth-err" role="alert"></div>
+
+        <div id="formIn" style="display:none">
+          <label class="auth-label" for="emailIn">Email</label>
+          <input id="emailIn" type="email" class="auth-input" placeholder="you@email.com" autocomplete="email"/>
+          <label class="auth-label" for="passIn">Password</label>
+          <input id="passIn" type="password" class="auth-input" placeholder="Your password" autocomplete="current-password"/>
+          <button id="btnIn" class="btn btn-primary" style="width:100%">Sign in</button>
+          <div class="auth-small"><button onclick="forgotPw()">Forgot password?</button> &nbsp;&middot;&nbsp; <button onclick="authTab('up')">Create an account</button></div>
+        </div>
+
+        <div id="formUp">
+          <label class="auth-label" for="nameUp">Full name</label>
+          <input id="nameUp" type="text" class="auth-input" placeholder="Alex Morgan" autocomplete="name"/>
+          <label class="auth-label" for="emailUp">Email</label>
+          <input id="emailUp" type="email" class="auth-input" placeholder="you@email.com" autocomplete="email"/>
+          <label class="auth-label" for="passUp">Password</label>
+          <input id="passUp" type="password" class="auth-input" placeholder="At least 6 characters" autocomplete="new-password"/>
+          <div id="consentRow" class="auth-consent">
+            <input type="checkbox" id="consentChk"/>
+            <label for="consentChk">I agree to the <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="/terms" target="_blank" rel="noopener">Terms of Service</a></label>
+          </div>
+          <button id="btnUp" class="btn btn-primary" style="width:100%">Create free account</button>
+          <div class="auth-small">Already have an account? <button onclick="authTab('in')">Sign in</button></div>
+        </div>
+
+        <div id="formReset" style="display:none">
+          <label class="auth-label" for="newPass">New password</label>
+          <input id="newPass" type="password" class="auth-input" placeholder="At least 6 characters" autocomplete="new-password"/>
+          <button onclick="updatePw()" class="btn btn-primary" style="width:100%">Set new password</button>
+        </div>
+      </div>
+    </section>
   </div>
 
-  <div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap">
-
-    <!-- Left: highlights -->
-    <div id="authHighlights" style="flex:1;min-width:280px">
-      <div style="font-size:20px;font-weight:800;color:#fff;font-family:var(--display);margin-bottom:10px;letter-spacing:-.5px">Your AI study partner.<br><span style="color:var(--accent)">Built for every student.</span></div>
-      <div style="font-size:13px;color:var(--dim);line-height:1.8;margin-bottom:22px">NexGen Study is the academic AI companion for university and college students. Scholar $29/mo or Researcher $59/mo. Powered by NexGen Ultra.</div>
-
-      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:22px">
-        <div style="display:flex;align-items:center;gap:11px;padding:12px;background:var(--a2);border:1px solid var(--b2);border-radius:9px">
-          <div style="font-size:18px;flex-shrink:0">&#x1F4DD;</div>
-          <div><div style="font-size:12px;font-weight:700;color:#fff">Study Notes in seconds</div><div style="font-size:11px;color:var(--muted);margin-top:2px">Paste any text &mdash; get structured notes, key points, definitions</div></div>
-        </div>
-        <div style="display:flex;align-items:center;gap:11px;padding:12px;background:var(--a2);border:1px solid var(--b2);border-radius:9px">
-          <div style="font-size:18px;flex-shrink:0">&#x270F;&#xFE0F;</div>
-          <div><div style="font-size:12px;font-weight:700;color:#fff">Essays, structured &amp; cited</div><div style="font-size:11px;color:var(--muted);margin-top:2px">Academic, critical analysis, compare &amp; contrast, personal statements</div></div>
-        </div>
-        <div style="display:flex;align-items:center;gap:11px;padding:12px;background:var(--a2);border:1px solid var(--b2);border-radius:9px">
-          <div style="font-size:18px;flex-shrink:0">&#x26A1;</div>
-          <div><div style="font-size:12px;font-weight:700;color:#fff">Flashcards &amp; Presentations</div><div style="font-size:11px;color:var(--muted);margin-top:2px">Auto-generated flashcard sets and real .pptx slide decks</div></div>
-        </div>
-        <div style="display:flex;align-items:center;gap:11px;padding:12px;background:var(--a2);border:1px solid var(--b2);border-radius:9px">
-          <div style="font-size:18px;flex-shrink:0">&#x1F50D;</div>
-          <div><div style="font-size:12px;font-weight:700;color:#fff">Literature review &amp; research</div><div style="font-size:11px;color:var(--muted);margin-top:2px">Argument mapping, counterarguments, thesis statements &amp; proposals</div></div>
-        </div>
-        <div style="display:flex;align-items:center;gap:11px;padding:12px;background:var(--a2);border:1px solid var(--b2);border-radius:9px">
-          <div style="font-size:18px;flex-shrink:0">&#x1F9EA;</div>
-          <div>
-            <div style="font-size:12px;font-weight:700;color:#fff;display:flex;align-items:center;gap:7px">
-              NexGen Notebook
-              <span style="font-family:var(--mono);font-size:8px;font-weight:700;padding:2px 8px;background:var(--a2);border:1px solid var(--b2);border-radius:10px;color:var(--accent);letter-spacing:.5px">RESEARCHER</span>
-            </div>
-            <div style="font-size:11px;color:var(--muted);margin-top:3px">Upload any document &mdash; get grounded critique, business plan analysis, research evaluation &amp; recommendations based solely on your content</div>
-          </div>
-        </div>
-        <div style="display:flex;align-items:center;gap:11px;padding:12px;background:rgba(0,200,150,.08);border:1px solid rgba(0,200,150,.25);border-radius:9px">
-          <div style="font-size:18px;flex-shrink:0">&#x1F52C;</div>
-          <div>
-            <div style="font-size:12px;font-weight:700;color:#fff">STEM Education</div>
-            <div style="font-size:11px;color:var(--muted);margin-top:2px">Concept explainers, problem solving step-by-step, mathematical proofs, lab design, code &amp; algorithms, formula sheets</div>
-          </div>
-        </div>
-        <div style="display:flex;align-items:center;gap:11px;padding:12px;background:rgba(255,92,92,.08);border:1px solid rgba(255,92,92,.2);border-radius:9px">
-          <div style="font-size:18px;flex-shrink:0">&#x1FA7A;</div>
-          <div>
-            <div style="font-size:12px;font-weight:700;color:#fff">Nursing &amp; Medicine</div>
-            <div style="font-size:11px;color:var(--muted);margin-top:2px">Clinical concepts, pharmacology, case studies, anatomy, pathophysiology, nursing process (ADPIE) and NCLEX/OSCE exam prep</div>
-          </div>
-        </div>
-      </div>
-
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
-        <div style="background:var(--a2);border:1px solid var(--b2);border-radius:8px;padding:10px;text-align:center"><div style="font-size:16px;font-weight:800;color:var(--accent)">$29</div><div style="font-family:var(--mono);font-size:7px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-top:2px">From</div></div>
-        <div style="background:var(--a2);border:1px solid var(--b2);border-radius:8px;padding:10px;text-align:center"><div style="font-size:16px;font-weight:800;color:var(--accent)">7</div><div style="font-family:var(--mono);font-size:7px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-top:2px">Tools</div></div>
-        <div style="background:var(--a2);border:1px solid var(--b2);border-radius:8px;padding:10px;text-align:center"><div style="font-size:16px;font-weight:800;color:var(--accent)">.pptx</div><div style="font-family:var(--mono);font-size:7px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-top:2px">Real files</div></div>
+  <section class="lp-section alt" id="lpTools">
+    <div class="lp-wrap">
+      <div class="eyebrow">The toolkit</div>
+      <h2>Ten tools. One place.</h2>
+      <p class="intro">Pick what you need today. Everything you generate is saved to your history, so you can come back to it.</p>
+      <div class="lp-tools">
+        <div class="lp-tool"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M4 4h12l4 4v12H4z M8 12h8 M8 16h5"/></svg></span><b>Study Notes</b><span>Notes and concept maps from readings, uploads or a topic.</span></div>
+        <div class="lp-tool"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><b>Essay Writer</b><span>Essays, critical analysis, personal statements and proposals.</span></div>
+        <div class="lp-tool"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M19 11a7 7 0 0 1-14 0 M12 18v3"/></svg></span><b>Lecture Summary</b><span>Paste a transcript and get clean, structured lecture notes.</span></div>
+        <div class="lp-tool"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M21 21l-5-5"/></svg></span><b>Research Assistant</b><span>Literature reviews, argument maps and thesis statements.</span></div>
+        <div class="lp-tool"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M3 4h18v12H3z M8 20h8 M12 16v4"/></svg></span><b>Presentations</b><span>Real .pptx slide decks from a topic or your notes.</span></div>
+        <div class="lp-tool"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M4 6h13v12H4z M7 3h13v12"/></svg></span><b>Flashcards</b><span>Study sets you can flip through, built from any topic or text.</span></div>
+        <div class="lp-tool"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M6 4h12v16l-6-4-6 4z"/></svg></span><b>Citations</b><span>References in APA, MLA, Harvard, Chicago and more.</span></div>
+        <div class="lp-tool"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M9 3h6 M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg></span><b>NexGen Notebook<small>Researcher</small></b><span>Critique and recommendations grounded in your documents.</span></div>
+        <div class="lp-tool"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M7 3h10 M9 3v5L4 19a1 1 0 0 0 1 2h14a1 1 0 0 0 1-2L15 8V3 M7 14h10"/></svg></span><b>STEM Education</b><span>Concept explainers, step-by-step problems, proofs, lab design and code.</span></div>
+        <div class="lp-tool"><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/></svg></span><b>Nursing &amp; Medicine</b><span>Pharmacology, care plans, pathophysiology and NCLEX/OSCE exam prep.</span></div>
       </div>
     </div>
+  </section>
 
-    <!-- Right: form -->
-    <div style="background:var(--panel);border:1px solid var(--b3);border-radius:14px;padding:26px;width:100%;max-width:370px;flex-shrink:0">
-      <div style="display:flex;background:var(--bg);border-radius:8px;padding:3px;margin-bottom:16px;border:1px solid var(--b)">
-        <button id="tabIn" class="auth-tab" onclick="authTab('in')">SIGN IN</button>
-        <button id="tabUp" class="auth-tab active" onclick="authTab('up')">FREE SIGN UP</button>
-      </div>
-
-      <div id="errIn" style="display:none;font-family:var(--mono);font-size:10px;color:var(--red);background:rgba(255,92,92,.07);border:1px solid rgba(255,92,92,.2);border-radius:6px;padding:8px 12px;margin-bottom:10px"></div>
-      <div id="errUp" style="display:none;font-family:var(--mono);font-size:10px;color:var(--red);background:rgba(255,92,92,.07);border:1px solid rgba(255,92,92,.2);border-radius:6px;padding:8px 12px;margin-bottom:10px"></div>
-
-      <div id="formIn" style="display:none">
-        <div class="auth-label">Email</div>
-        <input id="emailIn" type="email" class="auth-input" placeholder="you@email.com"/>
-        <div class="auth-label">Password</div>
-        <input id="passIn" type="password" class="auth-input" placeholder="Your password"/>
-        <button id="btnIn" class="btn btn-primary" style="width:100%;justify-content:center;margin-bottom:10px">Sign In &#x2192;</button>
-        <div style="text-align:center;font-family:var(--mono);font-size:9px;color:var(--muted)">
-          <span onclick="forgotPw()" style="color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:3px">Forgot password?</span>
-          &nbsp;&middot;&nbsp;
-          <span onclick="authTab('up')" style="color:var(--accent);cursor:pointer">Create account</span>
-        </div>
-      </div>
-
-      <div id="formUp">
-        <div class="auth-label">Full Name</div>
-        <input id="nameUp" type="text" class="auth-input" placeholder="Alex Morgan"/>
-        <div class="auth-label">Email Address</div>
-        <input id="emailUp" type="email" class="auth-input" placeholder="you@email.com"/>
-        <div class="auth-label">Password</div>
-        <input id="passUp" type="password" class="auth-input" placeholder="Min. 6 characters"/>
-        <div id="consentRow" style="display:flex;align-items:flex-start;gap:9px;margin:10px 0 14px;padding:10px 12px;background:var(--a2);border:1px solid var(--b2);border-radius:7px">
-          <input type="checkbox" id="consentChk" style="margin-top:2px;accent-color:var(--accent);width:13px;height:13px;flex-shrink:0;cursor:pointer"/>
-          <label for="consentChk" style="font-family:var(--mono);font-size:9px;color:var(--dim);line-height:1.6;cursor:pointer">I agree to the <span onclick="openPrivacyModal();event.preventDefault();" style="color:var(--accent);text-decoration:underline;cursor:pointer">Privacy Policy</span> and <span onclick="openPrivacyModal();event.preventDefault();" style="color:var(--accent);text-decoration:underline;cursor:pointer">Terms of Service</span></label>
-        </div>
-        <button id="btnUp" class="btn btn-primary" style="width:100%;justify-content:center;margin-bottom:10px">Create Free Account &#x2192;</button>
-        <div style="text-align:center;font-family:var(--mono);font-size:9px;color:var(--muted)">Scholar $29/mo &nbsp;&middot;&nbsp; Researcher $59/mo</div>
-        <div style="margin-top:8px;text-align:center;font-family:var(--mono);font-size:8.5px;color:var(--muted)">Already have an account? <span onclick="authTab('in')" style="color:var(--accent);cursor:pointer">Sign in</span></div>
-        <div style="margin-top:6px;text-align:center;font-family:var(--mono);font-size:8.5px;color:var(--muted)">Scholar $29/mo &nbsp;&middot;&nbsp; Researcher $59/mo</div>
-      </div>
-
-      <div id="formReset" style="display:none">
-        <input id="newPass" type="password" class="auth-input" placeholder="New password (min. 6 chars)"/>
-        <button onclick="updatePw()" class="btn btn-primary" style="width:100%;justify-content:center;margin-bottom:10px">Set New Password &#x2192;</button>
+  <section class="lp-section" id="lpPricing">
+    <div class="lp-wrap">
+      <div class="eyebrow" style="text-align:center">Pricing</div>
+      <h2 style="text-align:center;margin-bottom:34px">Simple pricing</h2>
+      <div class="price-grid">
+        <div class="price"><div class="n">Free trial</div><div class="p">$0</div>
+          <ul><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>7 days, no card needed</li><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>3 generations a day</li><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Every tool except NexGen Notebook</li><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>PDF downloads</li></ul>
+          <button class="btn btn-ghost" style="color:#fff;border-color:rgba(183,204,221,.35)" onclick="authTab('up');focusAuth()">Start free</button></div>
+        <div class="price hi"><div class="n">Scholar</div><div class="p">$29<small>/mo</small></div>
+          <ul><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Unlimited generations</li><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Every tool except NexGen Notebook</li><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Real .pptx presentations</li><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>History of everything you make</li></ul>
+          <button class="btn btn-primary" onclick="authTab('up');focusAuth()">Choose Scholar</button></div>
+        <div class="price"><div class="n">Researcher</div><div class="p">$59<small>/mo</small></div>
+          <ul><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Everything in Scholar</li><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>NexGen Notebook: critique grounded in your own documents</li></ul>
+          <button class="btn btn-ghost" style="color:#fff;border-color:rgba(183,204,221,.35)" onclick="authTab('up');focusAuth()">Choose Researcher</button></div>
       </div>
     </div>
+  </section>
+
+  <div class="lp-wrap">
+    <footer class="lp-foot">
+      <svg class="mark" width="40" height="40" aria-hidden="true"><use href="#nxMark"/></svg>
+      <div class="co"><b>CORVERXIS</b><span>TECHNOLOGIES &middot; AI ENGINEERING &amp; CONSULTING</span></div>
+      <a href="/privacy" target="_blank" rel="noopener">Privacy</a><a href="/terms" target="_blank" rel="noopener">Terms</a><span>&copy; 2026 Corverxis Technologies</span>
+    </footer>
   </div>
-</div>
+ </div>
 </div>
 
 <!-- ══════════════════════════════════════════════════════════ -->
-<!-- UPGRADE WALL                                                -->
+<!-- UPGRADE                                                     -->
 <!-- ══════════════════════════════════════════════════════════ -->
-<div class="upgrade-wall" id="upgradeWall">
-  <div style="max-width:860px;width:100%;max-height:90vh;overflow-y:auto;position:relative">
-    <button onclick="document.getElementById('upgradeWall').classList.remove('on')" style="position:absolute;top:0;right:0;width:32px;height:32px;border-radius:8px;background:var(--a2);border:1px solid var(--b2);color:var(--accent);font-size:15px;cursor:pointer">&#x2715;</button>
-    <div style="text-align:center;margin-bottom:28px">
-      <div style="font-family:var(--mono);font-size:9px;color:var(--accent);letter-spacing:3px;text-transform:uppercase;margin-bottom:10px">Pricing</div>
-      <h2 style="font-family:var(--display);font-size:28px;font-weight:800;color:#fff;margin-bottom:6px">Upgrade NexGen Study</h2>
-      <p style="font-size:13px;color:var(--muted)">Cancel anytime &nbsp;&middot;&nbsp; Student pricing</p>
+<div class="upgrade-wall" id="upgradeWall" role="dialog" aria-modal="true" aria-labelledby="upgradeTitle" onclick="if(event.target===this)this.classList.remove('on')">
+  <div class="upgrade-box">
+    <button class="close-x" onclick="document.getElementById('upgradeWall').classList.remove('on')" aria-label="Close">&#x2715;</button>
+    <div style="text-align:center;margin:8px 0 28px">
+      <div class="eyebrow">Pricing</div>
+      <h2 id="upgradeTitle" style="font-family:var(--display);font-size:32px;font-weight:800;margin:10px 0 6px;letter-spacing:-.02em">Upgrade NexGen Study</h2>
+      <p style="font-size:15px;color:#A9C2D6;margin:0">Cancel anytime &middot; Student pricing</p>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">
-
-      <div style="background:var(--surface);border:1px solid var(--b2);border-radius:12px;padding:22px;display:flex;flex-direction:column">
-        <div style="font-size:13px;font-weight:700;color:#fff;margin-bottom:4px">NexGen Study</div>
-        <div style="font-size:26px;font-weight:800;color:var(--accent);margin-bottom:2px">$0<span style="font-size:11px;font-weight:400;color:var(--muted)">/mo</span></div>
-        <div style="font-family:var(--mono);font-size:8px;color:var(--muted);margin-bottom:14px">Subscribe to access</div>
-        <ul style="list-style:none;display:flex;flex-direction:column;gap:8px;margin-bottom:18px;flex:1">
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Subscribe to get unlimited access</li>
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>All 7 tools</li>
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>PDF export</li>
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>No credit card required</li>
-        </ul>
-        <button onclick="document.getElementById('upgradeWall').classList.remove('on');showAuth('up')" class="btn btn-ghost" style="width:100%;justify-content:center">Get Started</button>
-      </div>
-
-      <div style="background:var(--panel);border:2px solid var(--accent);border-radius:12px;padding:22px;display:flex;flex-direction:column;position:relative">
-        <div style="position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:var(--accent);color:var(--bg);font-family:var(--mono);font-size:8px;font-weight:700;padding:3px 12px;border-radius:20px;white-space:nowrap">&#x2605; STUDENT FAVOURITE</div>
-        <div style="font-size:13px;font-weight:700;color:#fff;margin-bottom:4px">Scholar</div>
-        <div style="font-size:26px;font-weight:800;color:var(--accent);margin-bottom:2px">$29<span style="font-size:11px;font-weight:400;color:var(--muted)">/mo</span></div>
-        <div style="font-family:var(--mono);font-size:8px;color:var(--muted);margin-bottom:14px">cancel anytime</div>
-        <ul style="list-style:none;display:flex;flex-direction:column;gap:8px;margin-bottom:18px;flex:1">
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Unlimited AI outputs</li>
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Real .pptx presentations</li>
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Word document export</li>
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Literature reviews</li>
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Priority generation</li>
-        </ul>
-        <button onclick="upgradeTo('scholar')" class="btn btn-primary" style="width:100%;justify-content:center">Subscribe &#x2192;</button>
-      </div>
-
-      <div style="background:var(--surface);border:1px solid var(--b2);border-radius:12px;padding:22px;display:flex;flex-direction:column">
-        <div style="font-size:13px;font-weight:700;color:#fff;margin-bottom:4px">Researcher</div>
-        <div style="font-size:26px;font-weight:800;color:var(--accent);margin-bottom:2px">$59<span style="font-size:11px;font-weight:400;color:var(--muted)">/mo</span></div>
-        <div style="font-family:var(--mono);font-size:8px;color:var(--muted);margin-bottom:14px">for postgrads &amp; PhD</div>
-        <ul style="list-style:none;display:flex;flex-direction:column;gap:8px;margin-bottom:18px;flex:1">
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Everything in Scholar</li>
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Full thesis support</li>
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Extended context window</li>
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Research proposal drafts</li>
-        </ul>
-        <button onclick="upgradeTo('researcher')" class="btn btn-ghost" style="width:100%;justify-content:center">Subscribe</button>
-      </div>
+    <div class="price-grid">
+      <div class="price"><div class="n">Free trial</div><div class="p">$0</div>
+        <ul><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>7 days, no card needed</li><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>3 generations a day</li><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Every tool except NexGen Notebook</li><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>PDF downloads</li></ul>
+        <button class="btn btn-ghost" style="color:#fff" onclick="document.getElementById('upgradeWall').classList.remove('on')">Keep my trial</button></div>
+      <div class="price hi"><div class="n">Scholar</div><div class="p">$29<small>/mo</small></div>
+        <ul><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Unlimited generations</li><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Every tool except NexGen Notebook</li><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Real .pptx presentations</li><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>History of everything you make</li></ul>
+        <button onclick="upgradeTo('scholar')" class="btn btn-primary">Subscribe to Scholar</button></div>
+      <div class="price"><div class="n">Researcher</div><div class="p">$59<small>/mo</small></div>
+        <ul><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Everything in Scholar</li><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>NexGen Notebook: critique grounded in your own documents</li></ul>
+        <button onclick="upgradeTo('researcher')" class="btn btn-ghost" style="color:#fff">Subscribe to Researcher</button></div>
     </div>
   </div>
 </div>
 
 <!-- ══════════════════════════════════════════════════════════ -->
-<!-- MFA MODALS (same pattern)                                   -->
+<!-- TWO-FACTOR                                                  -->
 <!-- ══════════════════════════════════════════════════════════ -->
 <div id="nxMFAWall">
   <div style="background:var(--panel);border:1px solid var(--b3);border-radius:14px;padding:36px;max-width:360px;width:100%;text-align:center">
@@ -504,15 +607,15 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14
 </div>
 
 <!-- ══════════════════════════════════════════════════════════ -->
-<!-- PRIVACY MODAL                                               -->
+<!-- HISTORY + LEGAL                                             -->
 <!-- ══════════════════════════════════════════════════════════ -->
-<div id="historyModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,38,69,.92);z-index:2147483000;overflow-y:auto;padding:24px 16px" onclick="if(event.target===this)closeHistory()">
-  <div style="max-width:640px;margin:32px auto;background:var(--panel);border-radius:16px;padding:28px;border:1px solid var(--b2)">
+<div id="historyModal" role="dialog" aria-modal="true" aria-labelledby="historyTitle" style="display:none;position:fixed;inset:0;background:rgba(0,26,48,.92);backdrop-filter:blur(10px);z-index:2147483000;overflow-y:auto;padding:24px 16px;color:#fff" onclick="if(event.target===this)closeHistory()">
+  <div style="max-width:680px;margin:32px auto;background:var(--surface);border-radius:18px;padding:28px;border:1px solid var(--b2);border-top:3px solid #00C8FF">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px">
-      <div style="font-size:18px;font-weight:800;color:#fff">&#x1F558; History</div>
-      <button class="nav-btn" onclick="closeHistory()">&#x2715; Close</button>
+      <div id="historyTitle" style="display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:22px;font-weight:800"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="color:#00C8FF;width:22px;height:22px"><path d="M3 12a9 9 0 1 0 3-6.7L3 8 M3 3v5h5 M12 7v5l3 2"/></svg>History</div>
+      <button class="nav-btn" onclick="closeHistory()">Close</button>
     </div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:18px">Your past prompts and answers, newest first. Nursing &amp; Medicine prompts are not saved, to protect patient details.</div>
+    <div style="font-size:14px;color:var(--dim);margin-bottom:18px">Your past prompts and answers, newest first. Nursing &amp; Medicine prompts are not saved, to protect patient details.</div>
     <div id="historyList"></div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:8px">
       <button class="nav-btn" id="historyMoreBtn" onclick="loadHistory(true)" style="display:none">Load more</button>
@@ -1063,12 +1166,9 @@ function setTool(tool){
 
 function setSubTool(tool, sub){
   _tool = tool; _sub = sub;
-  // Highlight sidebar
-  document.querySelectorAll('.sb-item').forEach(function(el){
-    var id = el.id;
-    if(id) el.className = 'sb-item'+(id==='sb-'+tool+'-'+sub?' active':'');
-  });
   renderTool(tool, sub);
+  renderSubTabs(tool, sub);
+  showToolView();
 }
 
 // ── FORM RENDERER ───────────────────────────────────────────────
@@ -1085,9 +1185,9 @@ function renderTool(tool, sub){
       var uploadId = 'upl_'+f.id;
       var nameId   = 'upl_name_'+f.id;
       var uploadBtn = '<div class="upload-btn-wrap">'
-        + '<label class="upload-btn" for="'+uploadId+'">&#x1F4CE; Upload File</label>'
+        + '<label class="upload-btn" for="'+uploadId+'"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px"><path d="M21 12l-8.5 8.5a5 5 0 0 1-7-7L14 5a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 8"/></svg>Attach a file</label>'
         + '<input type="file" id="'+uploadId+'" accept=".txt,.md,.pdf,.docx,.doc,.rtf,.csv,.json" style="display:none" onchange="handleUpload(this,\'f_'+f.id+'\')" />'
-        + '<span class="upload-file-name" id="'+nameId+'">PDF, Word, TXT supported</span>'
+        + '<span class="upload-file-name" id="'+nameId+'">PDF, Word or text</span>'
         + '</div>';
       inp = uploadBtn + '<textarea class="field-textarea" id="f_'+f.id+'" rows="'+(f.rows||4)+'" placeholder="'+esc(f.placeholder||'')+'"></textarea>';
     } else if(f.type==='select'){
@@ -1095,20 +1195,23 @@ function renderTool(tool, sub){
     } else {
       inp = '<input type="text" class="field-input" id="f_'+f.id+'" placeholder="'+esc(f.placeholder||'')+'"/>';
     }
-    return '<div><label class="field-label">'+esc(f.label)+'</label>'+inp+'</div>';
+    return '<div><label class="field-label" for="f_'+f.id+'">'+esc(f.label)+'</label>'+inp+'</div>';
   }).join('');
 
-  var html = '<div class="panel">'
-    + '<div class="panel-title">'+esc(S.icon)+' '+esc(S.label)+'</div>'
+  var html = '<form class="panel" onsubmit="event.preventDefault();generate()">'
+    + '<div class="panel-title">'+esc(S.label)+'</div>'
     + fieldsHtml
-    + '<div class="btn-row"><button class="btn btn-primary" id="genBtn" onclick="generate()">&#x2728; Generate</button>'
-    + '<button class="btn btn-ghost" onclick="clearForm()">Clear</button></div>'
-    + '</div><div id="outputArea"></div>';
+    + '<div class="btn-row"><button type="submit" class="btn btn-primary" id="genBtn">Generate</button>'
+    + '<button type="button" class="btn btn-ghost" onclick="clearForm()">Clear</button></div>'
+    + '</form><div id="outputArea"><div class="output-empty">'
+    + '<svg class="em-ic" aria-hidden="true"><use href="#nxMark"/></svg>'
+    + '<b>Your answer will appear here</b>Fill in the form and press Generate.'
+    + (tool==='clinical' ? ' Nursing &amp; Medicine answers are not saved to History, to protect patient details.' : ' Everything you generate is saved to your History.')
+    + '</div></div>';
 
   // Inject grounding notice for notebook tool
   if(tool === 'notebook'){
     var notice = '<div class="notebook-notice">'
-      + '<span>&#x1F9EA;</span>'
       + '<div><strong>Grounded AI — Document-only analysis.</strong> NexGen Notebook bases all responses exclusively on the documents you paste. No external facts are added unless clearly flagged. The more complete your pasted text, the more precise the analysis.</div>'
       + '</div>';
     html = html.replace('<div class="btn-row">', notice + '<div class="btn-row">');
@@ -1147,11 +1250,11 @@ function generate(){
 
   _busy = true;
   var btn = document.getElementById('genBtn');
-  if(btn){ btn.disabled=true; btn.textContent='\u23F3 Generating\u2026'; }
+  if(btn){ btn.disabled=true; btn.textContent='Generating\u2026'; }
 
   document.getElementById('outputArea').innerHTML =
-    '<div class="output-wrap"><div class="output-top"><div class="output-label">&#x1F9EC; NexGen Ultra &mdash; Writing</div></div>'
-    +'<div class="output-body" id="outputBody"><span style="font-family:var(--mono);font-size:11px;color:var(--muted)">Thinking\u2026</span></div></div>';
+    '<div class="output-wrap"><div class="output-top"><div class="output-label">'+esc(S.label)+'</div></div>'
+    +'<div class="output-body" id="outputBody"><div class="thinking"><span class="spinner"></span>NexGen Pro is writing\u2026</div></div></div>';
 
   var prompt = S.promptFn(data);
 
@@ -1168,7 +1271,7 @@ function generate(){
   })
   .finally(function(){
     _busy=false;
-    if(btn){btn.disabled=false;btn.textContent='\u2728 Generate';}
+    if(btn){btn.disabled=false;btn.textContent='Generate';}
   });
 }
 
@@ -1177,36 +1280,34 @@ function renderOutput(text, label){
   var i1 = text.indexOf(M), i2 = i1!==-1 ? text.indexOf(M,i1+M.length):-1;
   var main = text, xai = '';
   if(i1!==-1&&i2!==-1){ main=text.slice(0,i1).trim(); xai=text.slice(i1+M.length,i2).trim(); }
-
+  var saved = _tool!=='clinical';
   var html = '<div class="output-wrap">'
-    +'<div class="output-top"><div class="output-label">&#x1F4C4; '+esc(label)+'</div>'
-    +'<div class="output-actions">'
-    +'<button class="btn btn-ghost" style="padding:6px 11px;font-size:9px" onclick="exportPDF()">&#x1F4E5; PDF</button>'
-    +'<button class="btn btn-ghost" style="padding:6px 11px;font-size:9px" onclick="copyOut()">&#x1F4CB; Copy</button>'
+    +'<div class="output-top"><div class="output-label">'
+    +(saved ? svgIcon('M5 12l5 5L20 7')+'<span>'+esc(label)+' &middot; saved to History</span>' : '<span>'+esc(label)+'</span>')
+    +'</div><div class="output-actions">'
+    +'<button class="btn btn-ghost btn-sm" onclick="copyOut()">Copy</button>'
+    +'<button class="btn btn-ghost btn-sm" onclick="exportPDF()">Download PDF</button>'
     +'</div></div>'
     +'<div class="output-body" id="outputBody">'+mdRender(main)+'</div>'
     +'</div>';
-
   if(xai){
-    html+='<div class="xai-block"><div class="xai-header"><span>&#x1F9E0;</span> Explainable AI</div>'
-      +'<div style="font-size:12px;color:var(--dim);line-height:1.75">'+mdRender(xai)+'</div></div>';
+    html+='<details class="xai-block"><summary>How this answer was put together</summary>'
+      +'<div class="xai-body">'+mdRender(xai)+'</div></details>';
   }
-
-  html+='<div class="watermark"><span>&#x1F4AC; Generated by <strong>NexGen Study</strong> &mdash; Powered by NexGen Ultra</span>'
-    +'<span style="color:var(--accent)"><strong>corverxis.com</strong></span></div>';
-
+  html+='<div class="watermark"><span>Generated by <strong>NexGen Study</strong> &middot; Powered by NexGen Pro</span>'
+    +'<a href="https://corverxis.com" target="_blank" rel="noopener">corverxis.com</a></div>';
   document.getElementById('outputArea').innerHTML = html;
-  document.getElementById('outputArea').scrollIntoView({behavior:'smooth',block:'start'});
+  if(window.innerWidth < 1100) document.getElementById('outputArea').scrollIntoView({behavior:'smooth',block:'start'});
 }
 
 // ── PPTX GENERATION ─────────────────────────────────────────────
 function generatePptx(S, data){
   _busy=true;
   var btn=document.getElementById('genBtn');
-  if(btn){btn.disabled=true;btn.textContent='\u23F3 Building deck\u2026';}
+  if(btn){btn.disabled=true;btn.textContent='Building deck\u2026';}
   document.getElementById('outputArea').innerHTML =
-    '<div class="output-wrap"><div class="output-top"><div class="output-label">&#x1F4CA; Generating Presentation</div></div>'
-    +'<div class="output-body"><span style="font-family:var(--mono);font-size:11px;color:var(--muted)">Building your slides\u2026</span></div></div>';
+    '<div class="output-wrap"><div class="output-top"><div class="output-label">Presentation</div></div>'
+    +'<div class="output-body"><div class="thinking"><span class="spinner"></span>Building your slides\u2026</div></div></div>';
 
   apiCall('POST','/api/ai/generate',{tool:_tool,subTool:_sub,prompt:S.promptFn(data),system:S.system,label:S.label,inputs:data})
   .then(aiJson)
@@ -1220,10 +1321,11 @@ function generatePptx(S, data){
     incrementUsage();
   })
   .catch(function(e){ toast('Error: '+e.message); })
-  .finally(function(){ _busy=false; if(btn){btn.disabled=false;btn.textContent='\u2728 Generate';} });
+  .finally(function(){ _busy=false; if(btn){btn.disabled=false;btn.textContent='Generate';} });
 }
 
 function buildStudyPptx(jsonData, topic){
+  window._lastDeck = { deck: jsonData, topic: topic };
   if(typeof PptxGenJS==='undefined'){ toast('Loading presentation library\u2026'); return; }
   var prs=new PptxGenJS();
   prs.layout='LAYOUT_WIDE';
@@ -1274,9 +1376,10 @@ function buildStudyPptx(jsonData, topic){
     setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
     toast('\u2713 '+fname+' downloaded!');
     document.getElementById('outputArea').innerHTML=
-      '<div class="output-wrap"><div class="output-top"><div class="output-label">&#x1F4CA; Presentation Ready</div></div>'
-      +'<div class="output-body"><p style="color:var(--green)">&#x2705; <strong>'+esc(fname)+'</strong> downloaded &mdash; opens in PowerPoint or Google Slides.</p></div></div>'
-      +'<div class="watermark"><span>&#x1F4CA; Generated by <strong>NexGen Study</strong></span><span style="color:var(--accent)"><strong>corverxis.com</strong></span></div>';
+      '<div class="output-wrap"><div class="output-top"><div class="output-label">Presentation ready</div></div>'
+      +'<div class="output-body"><p><strong>'+esc(fname)+'</strong> has downloaded. It opens in PowerPoint, Keynote or Google Slides.</p>'
+      +'<button class="btn btn-ghost btn-sm" onclick="buildStudyPptx(window._lastDeck.deck, window._lastDeck.topic)">Download again</button></div></div>'
+      +'<div class="watermark"><span>Generated by <strong>NexGen Study</strong> &middot; Powered by NexGen Pro</span><a href="https://corverxis.com" target="_blank" rel="noopener">corverxis.com</a></div>';
   }).catch(function(e){ toast('PPTX error: '+e.message); });
 }
 
@@ -1284,9 +1387,9 @@ function buildStudyPptx(jsonData, topic){
 function generateFlash(S, data){
   _busy=true;
   var btn=document.getElementById('genBtn');
-  if(btn){btn.disabled=true;btn.textContent='\u23F3 Building cards\u2026';}
+  if(btn){btn.disabled=true;btn.textContent='Building cards\u2026';}
   document.getElementById('outputArea').innerHTML=
-    '<div class="output-wrap"><div class="output-body"><span style="font-family:var(--mono);font-size:11px;color:var(--muted)">Generating flashcards\u2026</span></div></div>';
+    '<div class="output-wrap"><div class="output-body"><div class="thinking"><span class="spinner"></span>Making your flashcards\u2026</div></div></div>';
 
   apiCall('POST','/api/ai/generate',{tool:_tool,subTool:_sub,prompt:S.promptFn(data),system:S.system,label:S.label,inputs:data})
   .then(aiJson)
@@ -1300,22 +1403,22 @@ function generateFlash(S, data){
     incrementUsage();
   })
   .catch(function(e){ toast('Error: '+e.message); })
-  .finally(function(){ _busy=false; if(btn){btn.disabled=false;btn.textContent='\u2728 Generate';} });
+  .finally(function(){ _busy=false; if(btn){btn.disabled=false;btn.textContent='Generate';} });
 }
 
 function renderFlashcards(cards, topic){
-  var html='<div class="output-wrap"><div class="output-top"><div class="output-label">&#x26A1; Flashcards &mdash; '+esc(topic||'')+'</div>'
-    +'<div class="output-actions"><span style="font-family:var(--mono);font-size:9px;color:var(--muted)">Click a card to reveal the answer</span></div></div>'
+  var html='<div class="output-wrap"><div class="output-top"><div class="output-label">Flashcards &middot; '+esc(topic||'')+'</div>'
+    +'<div class="output-actions"><span style="font-size:13px;color:var(--muted)">'+cards.length+' cards &middot; click one to see the answer</span></div></div>'
     +'<div class="output-body"><div class="flashcard-grid">';
   cards.forEach(function(c,i){
-    html+='<div class="flashcard" id="fc'+i+'" onclick="flipCard('+i+')">'
+    html+='<div class="flashcard" id="fc'+i+'" role="button" tabindex="0" onclick="flipCard('+i+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();flipCard('+i+');}">'
       +'<div class="fc-q">'+esc(c.q||c.question||'')+'</div>'
       +'<div class="fc-a">'+esc(c.a||c.answer||'')+'</div>'
-      +'<span class="fc-flip">Tap to reveal \u25bc</span>'
+      +'<span class="fc-flip">Show answer</span>'
       +'</div>';
   });
   html+='</div></div></div>'
-    +'<div class="watermark"><span>&#x26A1; <strong>NexGen Study</strong> Flashcards</span><span style="color:var(--accent)"><strong>corverxis.com</strong></span></div>';
+    +'<div class="watermark"><span>Generated by <strong>NexGen Study</strong> &middot; Powered by NexGen Pro</span><a href="https://corverxis.com" target="_blank" rel="noopener">corverxis.com</a></div>';
   document.getElementById('outputArea').innerHTML=html;
   document.getElementById('outputArea').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -1325,7 +1428,7 @@ function flipCard(i){
   if(!el) return;
   el.classList.toggle('revealed');
   var flip=el.querySelector('.fc-flip');
-  if(flip) flip.textContent=el.classList.contains('revealed')?'Tap to hide \u25b2':'Tap to reveal \u25bc';
+  if(flip) flip.textContent=el.classList.contains('revealed')?'Hide answer':'Show answer';
 }
 
 // ── UTILITIES ────────────────────────────────────────────────────
@@ -1411,9 +1514,9 @@ function openHistoryItem(id){
       var deck=parseSlides(it.output);
       if(deck){
         window._historyDeck={deck:deck, topic:inputs.topic||it.title};
-        document.getElementById('outputArea').innerHTML='<div class="output-wrap"><div class="output-top"><div class="output-label">&#x1F4CA; '+esc(label)+'</div></div>'
+        document.getElementById('outputArea').innerHTML='<div class="output-wrap"><div class="output-top"><div class="output-label">'+esc(label)+'</div></div>'
           +'<div class="output-body"><p style="color:var(--dim);font-size:13px">'+deck.slides.length+' slides from '+esc(historyWhen(it.createdAt))+'.</p>'
-          +'<button class="btn btn-primary" onclick="buildStudyPptx(window._historyDeck.deck, window._historyDeck.topic)">&#x1F4E5; Download slides again</button></div></div>';
+          +'<button class="btn btn-primary" onclick="buildStudyPptx(window._historyDeck.deck, window._historyDeck.topic)">Download slides again</button></div></div>';
         document.getElementById('outputArea').scrollIntoView({behavior:'smooth',block:'start'});
         return;
       }
@@ -1538,13 +1641,12 @@ function authTab(tab){
   var isIn=tab==='in';
   if(fi)fi.style.display=isIn?'block':'none';
   if(fu)fu.style.display=isIn?'none':'block';
-  if(hl)hl.style.display=isIn?'none':'block';
   if(ti)ti.className='auth-tab'+(isIn?' active':'');
   if(tu)tu.className='auth-tab'+(isIn?'':' active');
   authErr('errIn','');authErr('errUp','');
 }
 
-function showAuth(tab){var w=document.getElementById('authWall');if(w)w.style.display='flex';authTab(tab||'up');}
+function showAuth(tab){var w=document.getElementById('authWall');if(w){w.style.display='flex';w.style.visibility='visible';}authTab(tab||'up');}
 function closeAuth(){var w=document.getElementById('authWall');if(w){w.style.display='none';w.style.visibility='hidden';}}
 
 function openPrivacyModal(){
@@ -1559,14 +1661,17 @@ function onSignedIn(user){
   var name='User';
   try{if(user.fullName)name=user.fullName.split(' ')[0];else if(user.email)name=user.email.split('@')[0];}catch(e){}
   closeAuth();
-  var pill=document.getElementById('userPill');if(pill){pill.textContent=name;pill.style.display='inline-flex';}
+  var pill=document.getElementById('userPill');if(pill){pill.style.display='inline-block';}
+  var un=document.getElementById('userName');if(un)un.textContent=user.fullName||user.email||name;
+  var ui=document.getElementById('userInitials');if(ui){var parts=(user.fullName||name).trim().split(/\s+/);ui.textContent=((parts[0]||'?')[0]+(parts.length>1?parts[parts.length-1][0]:'')).toUpperCase();}
+  var ht=document.getElementById('homeTitle');if(ht)ht.textContent='Welcome back, '+name;
+  updatePlanCard();
   var sib=document.getElementById('signInBtn');if(sib)sib.style.display='none';
   var mfab=document.getElementById('mfaNavBtn');if(mfab)mfab.style.display='inline-block';
-  var hb=document.getElementById('historyNavBtn');if(hb)hb.style.display='inline-block';
+  var hb=document.getElementById('historyNavBtn');if(hb)hb.style.display='';
   updateTrialNav(parseInt(localStorage.getItem('ns_used')||'0',10));
   toast('\u2713 Welcome back, '+name+'!');
-  var wb=document.getElementById('wsBody');
-  if(wb&&!wb.querySelector('.panel'))renderTool(_tool||'notes',_sub||'from-text');
+  showHome();
 }
 
 function doSignUp(){
@@ -1653,6 +1758,9 @@ function signOut(){
   .finally(function(){
     _user=null;_accessToken=null;
     var pill=document.getElementById('userPill');if(pill)pill.style.display='none';
+    var un=document.getElementById('userName');if(un)un.textContent='Signed out';
+    var ui=document.getElementById('userInitials');if(ui)ui.textContent='?';
+    updatePlanCard();
     var sib=document.getElementById('signInBtn');if(sib)sib.style.display='inline-block';
     var mfab=document.getElementById('mfaNavBtn');if(mfab)mfab.style.display='none';
     var hb=document.getElementById('historyNavBtn');if(hb)hb.style.display='none';
@@ -1703,6 +1811,147 @@ document.addEventListener('DOMContentLoaded', function(){
   renderTool('notes','from-text');
   updateTrialNav(parseInt(localStorage.getItem('ns_used')||'0',10));
 });
+
+
+// ── REDESIGN: APP SHELL ──────────────────────────────────────────
+// Tool metadata for the new layout (icons, category labels, keywords for the Home "What are you working on?" box).
+var TOOL_META = {
+  notes:    { name:'Study Notes',        cat:'Study',             icon:'M4 4h12l4 4v12H4z M8 12h8 M8 16h5' },
+  essay:    { name:'Essay Writer',       cat:'Writing',           icon:'M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z' },
+  lecture:  { name:'Lecture Summary',    cat:'Study',             icon:'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M19 11a7 7 0 0 1-14 0 M12 18v3' },
+  research: { name:'Research Assistant', cat:'Research',          icon:'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M21 21l-5-5' },
+  slides:   { name:'Presentations',      cat:'Create',            icon:'M3 4h18v12H3z M8 20h8 M12 16v4' },
+  flash:    { name:'Flashcards',         cat:'Study',             icon:'M4 6h13v12H4z M7 3h13v12' },
+  cite:     { name:'Citations',          cat:'Writing',           icon:'M6 4h12v16l-6-4-6 4z' },
+  notebook: { name:'NexGen Notebook',    cat:'Researcher plan',   icon:'M9 3h6 M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3' },
+  stem:     { name:'STEM Education',     cat:'STEM',              icon:'M7 3h10 M9 3v5L4 19a1 1 0 0 0 1 2h14a1 1 0 0 0 1-2L15 8V3 M7 14h10' },
+  clinical: { name:'Nursing & Medicine', cat:'Nursing & Medicine',icon:'M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z' }
+};
+var ICON_SUN  = 'M12 3v2 M12 19v2 M3 12h2 M19 12h2 M5.6 5.6l1.4 1.4 M17 17l1.4 1.4 M5.6 18.4L7 17 M17 7l1.4-1.4 M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z';
+var ICON_MOON = 'M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z';
+function svgIcon(path, cls){ return '<svg class="'+(cls||'ic')+'" viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>'; }
+
+// Theme: navy by default; the choice is remembered on this device.
+function currentTheme(){ return document.documentElement.getAttribute('data-theme')==='light' ? 'light' : 'dark'; }
+function setTheme(t){
+  if(t==='light') document.documentElement.setAttribute('data-theme','light');
+  else document.documentElement.removeAttribute('data-theme');
+  try{ localStorage.setItem('ns_theme', t); }catch(e){}
+  var b=document.getElementById('themeBtn');
+  if(b){
+    var label = t==='light' ? 'Switch to navy mode' : 'Switch to light mode';
+    b.innerHTML = svgIcon(t==='light' ? ICON_MOON : ICON_SUN);
+    b.setAttribute('aria-label', label); b.title = label;
+  }
+}
+function toggleTheme(){ setTheme(currentTheme()==='light' ? 'dark' : 'light'); }
+
+// Phone: the sidebar slides in.
+function toggleNav(open){
+  var app=document.getElementById('app'); if(!app) return;
+  var on = (open===undefined) ? !app.classList.contains('nav-open') : !!open;
+  app.classList.toggle('nav-open', on);
+}
+
+function setCrumb(html){ var c=document.getElementById('crumb'); if(c) c.innerHTML=html; }
+
+function showHome(){
+  var hv=document.getElementById('homeView'), tv=document.getElementById('toolView');
+  if(hv) hv.style.display=''; if(tv) tv.style.display='none';
+  document.querySelectorAll('.tool-tab').forEach(function(b){ b.classList.remove('active'); });
+  var nh=document.getElementById('navHome'); if(nh) nh.classList.add('active');
+  setCrumb('<b>Home</b>');
+  toggleNav(false);
+  window.scrollTo(0,0);
+  loadRecent();
+}
+
+function showToolView(){
+  var hv=document.getElementById('homeView'), tv=document.getElementById('toolView');
+  if(hv) hv.style.display='none'; if(tv) tv.style.display='';
+  var nh=document.getElementById('navHome'); if(nh) nh.classList.remove('active');
+  var M=TOOL_META[_tool]||{};
+  setCrumb('<span>Tools</span><span aria-hidden="true">/</span><b>'+esc(M.name||'')+'</b>');
+  toggleNav(false);
+}
+
+function renderSubTabs(tool, sub){
+  var wrap=document.getElementById('subTabs'); if(!wrap) return;
+  var subs=TOOLS[tool].subs, keys=Object.keys(subs);
+  wrap.style.display = keys.length>1 ? '' : 'none';
+  wrap.innerHTML = keys.map(function(k){
+    var on = k===sub;
+    return '<button class="sub-tab'+(on?' active':'')+'" role="tab" aria-selected="'+on+'" onclick="setSubTool(\''+tool+'\',\''+k+'\')">'+esc(subs[k].label)+'</button>';
+  }).join('');
+  var ey=document.getElementById('wsEyebrow'); if(ey) ey.textContent=(TOOL_META[tool]||{}).cat||'';
+}
+
+// Home "What are you working on?": pick the tool from what was typed, then prefill its main field.
+var ASK_RULES = [
+  ['flash',    /flash ?cards?|quiz me|revis(e|ion) cards/i],
+  ['slides',   /slides?|presentation|powerpoint|pptx|deck/i],
+  ['cite',     /cit(e|ation)|referenc(e|ing)|bibliograph|\bapa\b|\bmla\b|harvard style/i],
+  ['clinical', /nurs|nclex|osce|patient|clinical|pharmac|drug|medication|care plan|patho|anatomy|physiolog/i],
+  ['lecture',  /lecture|transcript|recording|seminar/i],
+  ['research', /literature|thesis|argument|counter ?argument|research question/i],
+  ['stem',     /math|equation|calculus|algebra|physics|chemistry|biology|proof|theorem|code|algorithm|programming|lab |explain/i],
+  ['essay',    /essay|personal statement|critical analysis|compare|contrast|proposal/i],
+  ['notes',    /notes?|summar|concept map/i]
+];
+function routeAsk(){
+  var box=document.getElementById('askBox'); var text=(box&&box.value||'').trim();
+  if(!text){ if(box) box.focus(); toast('Tell me what you are working on first.'); return; }
+  var tool='notes';
+  for(var i=0;i<ASK_RULES.length;i++){ if(ASK_RULES[i][1].test(text)){ tool=ASK_RULES[i][0]; break; } }
+  setTool(tool);
+  // Prefill the first text field (usually the topic) with what was typed.
+  var S=TOOLS[_tool].subs[_sub];
+  var target=S.fields.filter(function(f){ return f.type!=='select'; })[0];
+  var el=target&&document.getElementById('f_'+target.id);
+  if(el){ el.value=text; el.focus(); }
+  if(box) box.value='';
+}
+function askChip(prefix){ var b=document.getElementById('askBox'); if(b){ b.value=prefix; b.focus(); } }
+
+function loadRecent(){
+  var list=document.getElementById('recentList'); if(!list) return;
+  if(!_user){ list.innerHTML='<div class="empty-note">Sign in to see your recent work.</div>'; return; }
+  apiCall('GET','/api/ai/history?limit=3').then(aiJson).then(function(d){
+    var items=d.items||[];
+    if(!items.length){ list.innerHTML='<div class="empty-note">Nothing here yet. Everything you generate will appear here.</div>'; return; }
+    list.innerHTML=items.map(function(it){
+      return '<button class="recent" onclick="openHistoryItem(\''+it.id+'\')">'
+        +'<span class="k">'+esc(historyToolName(it.tool,it.subTool))+'</span>'
+        +'<span class="t">'+esc(it.title)+'</span>'
+        +'<span class="w">'+esc(historyWhen(it.createdAt))+'</span></button>';
+    }).join('');
+  }).catch(function(){ list.innerHTML='<div class="empty-note">Could not load your recent work.</div>'; });
+}
+
+function updatePlanCard(){
+  var plan=(_user&&_user.plan)||'TRIAL';
+  var info={
+    TRIAL:      ['Free trial','3 generations a day', true],
+    SCHOLAR:    ['Scholar plan','Unlimited generations', true],
+    RESEARCHER: ['Researcher plan','Unlimited, with NexGen Notebook', false],
+    ADMIN:      ['Admin','Full access', false]
+  }[plan] || ['Free trial','3 generations a day', true];
+  var n=document.getElementById('planName'), d=document.getElementById('planDesc'), b=document.getElementById('planBtn'), u=document.getElementById('upgradeBtn');
+  if(n) n.textContent=info[0]; if(d) d.textContent=info[1];
+  if(b){ b.style.display=info[2]?'':'none'; b.textContent = plan==='SCHOLAR' ? 'Get NexGen Notebook' : 'Upgrade'; }
+  if(u) u.style.display=info[2]?'':'none';
+}
+
+function focusAuth(){
+  var c=document.getElementById('authCard'); if(c) c.scrollIntoView({behavior:'smooth',block:'center'});
+  setTimeout(function(){
+    var f=document.getElementById('formIn'); var id = (f && f.style.display!=='none') ? 'emailIn' : 'nameUp';
+    var el=document.getElementById(id); if(el) el.focus({preventScroll:true});
+  }, 350);
+}
+
+document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ toggleNav(false); closeHistory(); var u=document.getElementById('upgradeWall'); if(u) u.classList.remove('on'); } });
+document.addEventListener('DOMContentLoaded',function(){ setTheme(currentTheme()); updatePlanCard(); });
 
 // ── FILE UPLOAD HANDLER ──────────────────────────────────────────
 function handleUpload(input, targetId){
