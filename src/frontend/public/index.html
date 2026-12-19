@@ -253,6 +253,18 @@ a{color:var(--accent-text)}
 .price ul{list-style:none;padding:0;margin:0 0 22px;display:flex;flex-direction:column;gap:9px;flex:1}
 .price li{display:flex;gap:9px;font-size:14px;color:#C9DAE7;line-height:1.45}
 .price li .ic{color:#00C8FF;width:16px;height:16px;margin-top:2px}
+.co-lockup{display:inline-flex;align-items:center;gap:22px;color:#fff}
+.co-lockup .co-div{width:1px;align-self:stretch;background:rgba(0,200,255,.22)}
+.co-lockup .co-text{display:flex;flex-direction:column}
+.co-lockup b{font-family:var(--display);font-weight:800;font-size:34px;line-height:1;letter-spacing:.02em;color:#fff}
+.co-lockup .co-l1{font-family:var(--mono);font-size:12px;letter-spacing:.42em;color:#8FB0C9;margin-top:10px}
+.co-lockup .co-rule{height:1px;background:rgba(0,200,255,.16);margin:10px 0 9px}
+.co-lockup .co-l2{font-family:var(--mono);font-size:11px;letter-spacing:.28em;color:#6F96B5}
+.co-hero{margin-bottom:34px}
+.co-foot b{font-size:26px}
+.co-foot .co-l1{font-size:11px;margin-top:8px}
+.co-foot .co-rule{margin:8px 0 7px}
+.co-foot .co-l2{font-size:10px}
 .lp-foot{border-top:1px solid rgba(0,200,255,.12);padding:30px 0;display:flex;align-items:center;gap:18px;flex-wrap:wrap;font-size:14px;color:#8FB0C9}
 .lp-foot .co{flex:1;min-width:240px;display:flex;flex-direction:column;gap:4px}
 .lp-foot .co b{font-family:var(--display);font-size:16px;letter-spacing:.06em;color:#fff}
@@ -292,6 +304,12 @@ a{color:var(--accent-text)}
   .lp-wrap{padding:0 18px}
   .lp-nav{display:none}
   .lp-hero .bgmark{display:none}
+  .co-lockup{gap:14px}
+  .co-lockup .mark{width:52px;height:52px}
+  .co-lockup b{font-size:24px}
+  .co-lockup .co-l1{font-size:10px;letter-spacing:.34em;margin-top:7px}
+  .co-lockup .co-rule{margin:7px 0 6px}
+  .co-lockup .co-l2{font-size:10px;letter-spacing:.16em}
   .lp-hero{padding:20px 0 48px;gap:32px}
   .lp-copy h1{font-size:38px}
   .lp-copy p{font-size:17px}
@@ -434,6 +452,11 @@ a{color:var(--accent-text)}
     <section class="lp-hero">
       <svg class="bgmark" width="640" height="640" aria-hidden="true"><use href="#nxMark"/></svg>
       <div class="lp-copy" id="authHighlights">
+        <div class="co-lockup co-hero" role="img" aria-label="Corverxis Technologies, AI engineering and consulting">
+          <svg class="mark" width="76" height="76" aria-hidden="true"><use href="#nxMark"/></svg>
+          <span class="co-div" aria-hidden="true"></span>
+          <span class="co-text" aria-hidden="true"><b>CORVERXIS</b><span class="co-l1">TECHNOLOGIES</span><span class="co-rule"></span><span class="co-l2">AI ENGINEERING &amp; CONSULTING</span></span>
+        </div>
         <div class="eyebrow">Now powered by NexGen Pro</div>
         <h1>Your AI study partner.<br><span>Built for every student.</span></h1>
         <p>Notes, essays, flashcards, slide decks, research and nursing support &mdash; in one calm workspace that keeps everything you make.</p>
@@ -530,8 +553,12 @@ a{color:var(--accent-text)}
 
   <div class="lp-wrap">
     <footer class="lp-foot">
-      <svg class="mark" width="40" height="40" aria-hidden="true"><use href="#nxMark"/></svg>
-      <div class="co"><b>CORVERXIS</b><span>TECHNOLOGIES &middot; AI ENGINEERING &amp; CONSULTING</span></div>
+      <div class="co-lockup co-foot" role="img" aria-label="Corverxis Technologies, AI engineering and consulting">
+          <svg class="mark" width="58" height="58" aria-hidden="true"><use href="#nxMark"/></svg>
+          <span class="co-div" aria-hidden="true"></span>
+          <span class="co-text" aria-hidden="true"><b>CORVERXIS</b><span class="co-l1">TECHNOLOGIES</span><span class="co-rule"></span><span class="co-l2">AI ENGINEERING &amp; CONSULTING</span></span>
+        </div>
+      <span style="flex:1"></span>
       <a href="/privacy" target="_blank" rel="noopener">Privacy</a><a href="/terms" target="_blank" rel="noopener">Terms</a><span>&copy; 2026 Corverxis Technologies</span>
     </footer>
   </div>
