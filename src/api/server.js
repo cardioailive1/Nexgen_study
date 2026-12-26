@@ -122,6 +122,11 @@ legalRoutes.forEach(route => {
   });
 });
 
+// NexGen product page (models, Axiom series and safety)
+app.get(['/nexgen', '/nexgen.html'], (req, res) => {
+  res.sendFile(path.join(frontendPath, 'nexgen.html'));
+});
+
 // SPA fallback
 app.use('*', (req, res) => {
   if (req.path.startsWith('/api/')) {
