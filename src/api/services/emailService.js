@@ -65,4 +65,31 @@ async function sendPasswordResetEmail(email, name, token) {
   });
 }
 
-module.exports = { sendVerificationEmail, sendPasswordResetEmail };
+// True when real email can go out (production with SMTP configured).
+function canSendEmail() {
+  return process.env.NODE_ENV === 'production' && !!process.env.SMTP_PASS;
+}
+
+let _transport = null;
+function getTransport() {
+  if (!_transport) {
+    const nodemailer = require('nodemailer');
+    _transport = nodemailer.createTransport({
+      host:   process.env.SMTP_HOST   || 'smtp.resend.com',
+      port:   parseInt(process.env.SMTP_PORT || '465'),
+      secure: process.env.SMTP_SECURE === 'true',
+      auth:   { user: process.env.SMTP_USER || 'resend', pass: process.env.SMTP_PASS },
+    });
+  }
+  return _transport;
+}
+
+// Sends one email. `headers` lets marketing mail carry List-Unsubscribe.
+async function sendEmail({ to, subject, html, text, headers }) {
+  return getTransport().sendMail({
+    from: process.env.EMAIL_FROM || 'NexGen Study <support@corverxis.com>',
+    to, subject, html, text, headers,
+  });
+}
+
+module.exports = { sendVerificationEmail, sendPasswordResetEmail, canSendEmail, sendEmail };

@@ -76,6 +76,8 @@ model User {
   termsAcceptedAt     DateTime?
   privacyAcceptedAt   DateTime?
   marketingConsent    Boolean             @default(false)
+  upsellOptOut        Boolean             @default(false)
+  lastUpsellEmailAt   DateTime?
   dataRetentionDays   Int                 @default(365)
   lastLoginAt         DateTime?
   lastLoginIp         String?

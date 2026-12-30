@@ -18,6 +18,8 @@ const userRoutes        = require('./routes/users');
 const webhookRoutes     = require('./routes/webhooks');
 const complianceRoutes  = require('./routes/compliance');
 const healthRoutes      = require('./routes/health');
+const emailRoutes       = require('./routes/email');
+const { startUpsellScheduler } = require('./services/upsellEmailService');
 
 // ── Middleware ────────────────────────────────────────────────────
 const { rateLimiter, aiRateLimiter } = require('./middleware/rateLimiter');
@@ -99,6 +101,7 @@ app.use('/api/ai',            aiRateLimiter, aiRoutes);
 app.use('/api/subscriptions', subscriptionRoutes);
 app.use('/api/users',         userRoutes);
 app.use('/api/webhooks',      webhookRoutes);
+app.use('/api/email',         emailRoutes);
 app.use('/api/compliance',    complianceRoutes);
 
 // ── Serve static frontend + legal pages ──────────────────────────
@@ -344,6 +347,10 @@ async function ensureDatabase() {
       CREATE INDEX IF NOT EXISTS "HistoryItem_userId_createdAt_idx" ON "HistoryItem"("userId", "createdAt" DESC);
     `);
 
+    // Daily upgrade email: opt-out flag and last-sent time.
+    await p.$executeRawUnsafe(`ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "upsellOptOut" BOOLEAN NOT NULL DEFAULT false`);
+    await p.$executeRawUnsafe(`ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "lastUpsellEmailAt" TIMESTAMP(3)`);
+
     // Add APPLE to OAuthProvider enum if it doesn't exist
     try {
       await p.$executeRawUnsafe(`ALTER TYPE "OAuthProvider" ADD VALUE IF NOT EXISTS 'APPLE'`);
@@ -359,8 +366,8 @@ async function ensureDatabase() {
   }
 }
 
-// Run before server starts
-ensureDatabase();
+// Run before server starts, then schedule the daily upgrade email
+ensureDatabase().then(() => startUpsellScheduler(getPrisma));
 
 // ── Start server immediately ──────────────────────────────────────
 const PORT = parseInt(process.env.PORT || '3000', 10);
