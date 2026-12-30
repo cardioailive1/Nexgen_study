@@ -130,6 +130,9 @@ async function saveHistory(prisma, { userId, tool, subTool, label, inputs, promp
   }
 }
 
+// Tools the free trial can't use.
+const PAID_ONLY_TOOLS = ['stem', 'clinical'];
+
 // ── POST /api/ai/generate ─────────────────────────────────────────
 router.post('/generate', requireAuth, validateAiRequest, async (req, res, next) => {
   try {
@@ -164,7 +167,15 @@ router.post('/generate', requireAuth, validateAiRequest, async (req, res, next) 
     if (tool === 'notebook' && !['RESEARCHER', 'ADMIN'].includes(user.plan)) {
       return res.status(403).json({
         error: 'NexGen Notebook is available on the Researcher plan.',
-        upgradeUrl: process.env.STRIPE_RESEARCHER_LINK,
+        upgrade: 'researcher',
+      });
+    }
+
+    // STEM Education and Nursing & Medicine — paid plans only
+    if (PAID_ONLY_TOOLS.includes(tool) && user.plan === 'TRIAL') {
+      return res.status(403).json({
+        error: 'STEM Education and Nursing & Medicine are included in the Scholar and Researcher plans.',
+        upgrade: 'scholar',
       });
     }
 
@@ -172,7 +183,7 @@ router.post('/generate', requireAuth, validateAiRequest, async (req, res, next) 
     if (user.plan === 'TRIAL' && user.trialEndsAt && user.trialEndsAt < new Date()) {
       return res.status(403).json({
         error: 'Your 7-day trial has ended. Please upgrade to continue.',
-        upgradeUrl: process.env.STRIPE_SCHOLAR_LINK,
+        upgrade: 'scholar',
       });
     }
 
@@ -181,7 +192,7 @@ router.post('/generate', requireAuth, validateAiRequest, async (req, res, next) 
     if (!withinLimit) {
       return res.status(429).json({
         error: 'Daily generation limit reached.',
-        upgradeUrl: process.env.STRIPE_SCHOLAR_LINK,
+        upgrade: 'scholar',
       });
     }
 
